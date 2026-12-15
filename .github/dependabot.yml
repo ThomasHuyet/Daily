@@ -1,0 +1,14 @@
+# Dependabot propose chaque semaine une PR quand une action GitHub utilisée
+# par la CI a une nouvelle version (correctifs de sécurité compris).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "CI"
+    groups:
+      actions:
+        patterns: ["*"]
