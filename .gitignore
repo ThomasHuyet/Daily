@@ -1,0 +1,7 @@
+# Secrets locaux (clés d'API des sources de news, si on en utilise)
+.env
+.env.*
+!.env.example
+
+node_modules
+dist
