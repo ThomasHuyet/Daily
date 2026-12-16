@@ -8,7 +8,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 Cadrage de la V1 en cours. Pas encore de code : la spec doit d'abord être validée.
 
-Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Projets/Daily/`.
+Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Jarvis/Projets/Daily/`.
 
 ## Stack envisagée
 
