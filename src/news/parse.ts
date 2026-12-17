@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
-import { headlineSchema, type Headline } from './headline'
-import type { Feed } from './sources'
+import { headlineSchema, type Headline } from './headline.js'
+import type { Feed } from './sources.js'
 
 const parser = new XMLParser({
   ignoreAttributes: false,

@@ -7,9 +7,9 @@
  *
  * GET /api/news?topic=tech
  */
-import type { Headline, NewsResponse } from '../src/news/headline'
-import { parseFeed } from '../src/news/parse'
-import { feedsOf, TOPICS, type Feed } from '../src/news/sources'
+import type { Headline, NewsResponse } from '../src/news/headline.js'
+import { parseFeed } from '../src/news/parse.js'
+import { feedsOf, TOPICS, type Feed } from '../src/news/sources.js'
 
 const TIMEOUT_MS = 6_000
 const MAX_BYTES = 3_000_000
