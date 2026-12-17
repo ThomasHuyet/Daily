@@ -9,4 +9,4 @@ Projet Daily de Thomas, suivi par l'agent Jarvis. Méthode, rôles et règles de
 - Jeux : ne jamais reproduire un jeu existant (nom, grille, couleurs, mots ou images du jour). Lien vers le jeu officiel, ou jeu original.
 - News : API ou flux officiels uniquement, pas de scraping ; vérifier les conditions d'utilisation d'une source avant de l'intégrer. Aucune clé d'API dans le code de l'app ni dans le repo.
 - Repo public : pas de donnée personnelle réelle dans le repo, les tests, les captures ou les issues.
-- Pas encore de code : commandes à ajouter ici avec le squelette de l'app.
+- Avant une PR : `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Commandes et organisation du code : `README.md`.
