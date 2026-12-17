@@ -1,1 +1,91 @@
 @import "tailwindcss";
+@import "@fontsource-variable/space-grotesk";
+
+/*
+ * Direction visuelle « Arcade » (spec V2). Les couleurs sont des variables :
+ * le thème sombre est celui par défaut, le thème clair s'active avec
+ * data-theme="light" sur <html> (voir src/settings/theme.ts).
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0f1020;
+  --surface: #1a1c33;
+  --surface-2: #24274a;
+  --line: #2c2f52;
+  --fg: #f4f4fa;
+  --fg-soft: #d5d6e8;
+  --muted: #a9abc8;
+  --accent: #ffb020;
+  --accent-hover: #ffc24d;
+  --accent-ink: #ffb020;
+  --on-accent: #1a1300;
+  --mint: #5ee6c8;
+  --danger: #ff7a8a;
+  --g1: #ff6b8a;
+  --g2: #8c99ff;
+  --g3: #5ee6c8;
+  --g4: #ffb020;
+  --g5: #c39cff;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4fb;
+  --surface: #ffffff;
+  --surface-2: #ebebf6;
+  --line: #d8d9ea;
+  --fg: #15162b;
+  --fg-soft: #33354f;
+  --muted: #565975;
+  --accent: #ffb020;
+  --accent-hover: #ffc24d;
+  --accent-ink: #8f5400;
+  --on-accent: #1a1300;
+  --mint: #0b7a63;
+  --danger: #c42b44;
+  --g1: #c2264b;
+  --g2: #3f4fd6;
+  --g3: #0b7a63;
+  --g4: #8f5400;
+  --g5: #7a3fd6;
+}
+
+@theme inline {
+  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-mint: var(--mint);
+  --color-danger: var(--danger);
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Petite animation quand un jeu passe à « fait » ; coupée si l'appareil demande moins de mouvement. */
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation: none;
+  }
+}

@@ -7,7 +7,7 @@ import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
 import { lastDayHeadlines } from '../news/store'
-import { Card, PageTitle } from '../ui/components'
+import { Card, GameMark, PageTitle, Streak, ui } from '../ui/components'
 
 export function HomePage() {
   const today = useToday()
@@ -22,60 +22,69 @@ export function HomePage() {
 
   return (
     <>
-      <PageTitle subtitle={formatDayLong(dayOf())}>Ta routine du jour</PageTitle>
+      <PageTitle subtitle={formatDayLong(dayOf())}>Daily</PageTitle>
       <div className="space-y-4">
         <Card>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-semibold">Jeux du jour</h2>
-            <Link to="/jeux" className="text-sm text-amber-400 hover:underline">
-              Ouvrir les jeux
-            </Link>
+            <h2 className="text-lg font-bold">Jeux du jour</h2>
+            <span className="text-sm font-medium text-muted">
+              {games.length - remaining.length}/{games.length} faits
+            </span>
           </div>
-          <p className="mt-1 text-3xl font-bold">
-            {games.length - remaining.length}
-            <span className="text-lg font-normal text-slate-400"> / {games.length}</span>
-          </p>
-          <p className="mt-1 text-sm text-slate-400">
+          <Progress done={games.length - remaining.length} total={games.length} />
+          <p className="mt-3 text-sm text-fg-soft">
             {remaining.length === 0 ? 'Tous les jeux sont faits. Bravo !' : `Restants : ${remaining.map((g) => g.name).join(', ')}.`}
           </p>
+          <Link to="/jeux" className={`mt-3 w-full ${ui.primary}`}>
+            {remaining.length === 0 ? 'Voir les jeux' : 'Ouvrir les jeux'}
+          </Link>
         </Card>
 
         <Card>
-          <h2 className="font-semibold">Série</h2>
-          <p className="mt-1 text-sm text-slate-400">Jours d’affilée où tous les jeux ont été ouverts.</p>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Stat label="En cours" value={routine.current} unit="j" />
-            <Stat label="Meilleure" value={routine.best} unit="j" />
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-lg font-bold">Calendrier</h2>
+            {/* Série globale, en petit : jours d'affilée où tous les jeux ont été ouverts. */}
+            <span className="flex items-center gap-2 text-sm text-muted">
+              Tous les jeux <Streak days={routine.current} label="Série globale" />
+              <span className="text-xs">(record {routine.best} j)</span>
+            </span>
           </div>
           <MonthCalendar today={today} complete={complete} plays={plays} />
         </Card>
 
         <section aria-labelledby="stats-title" className="space-y-3">
-          <h2 id="stats-title" className="pt-2 font-semibold">
+          <h2 id="stats-title" className="pt-2 text-lg font-bold">
             Statistiques par jeu
           </h2>
-          {games.map((game) => (
-            <GameStatsCard key={game.id} game={game} stats={gameStats(plays, game.id, today)} />
+          {games.map((game, i) => (
+            <GameStatsCard key={game.id} game={game} index={i} stats={gameStats(plays, game.id, today)} />
           ))}
         </section>
 
         <UnreadNews />
-
-        <Link to="/reglages" className="inline-block text-sm text-amber-400 hover:underline">
-          Réglages
-        </Link>
       </div>
     </>
   )
 }
 
+/** Barre de progression en segments, un par jeu. */
+function Progress({ done, total }: { done: number; total: number }) {
+  return (
+    <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Jeux faits aujourd’hui">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-2.5 flex-1 rounded-full ${i < done ? 'bg-accent' : 'bg-line'}`} />
+      ))}
+    </div>
+  )
+}
+
 function Stat({ label, value, unit }: { label: string; value: number | string; unit?: string }) {
   return (
-    <div className="rounded-lg bg-slate-900/60 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
+    <div className="rounded-xl bg-surface-2 p-3">
+      <p className="text-xs text-muted">{label}</p>
       <p className="text-xl font-bold">
         {value}
-        {unit && <span className="text-sm font-normal text-slate-400"> {unit}</span>}
+        {unit && <span className="text-sm font-normal text-muted"> {unit}</span>}
       </p>
     </div>
   )
@@ -94,10 +103,10 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
 
   return (
     <div className="mt-4">
-      <p className="mb-2 text-sm text-slate-400 first-letter:uppercase">{month}</p>
+      <p className="mb-2 text-sm font-medium text-muted first-letter:uppercase">{month}</p>
       <div className="grid grid-cols-7 gap-1 text-center text-xs" role="grid" aria-label={`Calendrier de ${month}`}>
         {WEEKDAYS.map((d, i) => (
-          <span key={i} className="text-slate-500" aria-hidden="true">
+          <span key={i} className="text-muted" aria-hidden="true">
             {d}
           </span>
         ))}
@@ -113,7 +122,7 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
               key={day}
               aria-label={label}
               title={label}
-              className={`rounded-md py-1.5 ${full ? 'bg-amber-400 font-semibold text-slate-950' : some ? 'border border-amber-400/60 text-slate-200' : 'text-slate-500'} ${day === today ? 'ring-2 ring-slate-100' : ''}`}
+              className={`rounded-lg py-1.5 ${full ? 'bg-accent font-bold text-on-accent' : some ? 'border border-accent/60 text-fg' : 'text-muted'} ${day === today ? 'ring-2 ring-fg' : ''}`}
             >
               {Number(day.slice(8))}
             </span>
@@ -124,11 +133,15 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
   )
 }
 
-function GameStatsCard({ game, stats }: { game: Game; stats: GameStats }) {
+function GameStatsCard({ game, index, stats }: { game: Game; index: number; stats: GameStats }) {
   const scores = stats.scores
   return (
     <Card>
-      <h3 className="font-semibold">{game.name}</h3>
+      <div className="flex items-center gap-3">
+        <GameMark name={game.name} index={index} />
+        <h3 className="flex-1 font-bold">{game.name}</h3>
+        <Streak days={stats.streaks.current} label={`Série de ${game.name}`} />
+      </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
         <Stat label="Jours joués" value={stats.daysPlayed} />
         <Stat label="Série" value={stats.streaks.current} unit="j" />
@@ -136,7 +149,7 @@ function GameStatsCard({ game, stats }: { game: Game; stats: GameStats }) {
       </div>
       {scores && (
         <div className="mt-3">
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-muted">
             Moyenne : {scores.average === null ? '—' : `${scores.average.toFixed(1).replace('.', ',')} essais`} · {scores.count} résultat{scores.count > 1 ? 's' : ''} collé{scores.count > 1 ? 's' : ''}
           </p>
           <Distribution values={[...scores.distribution, scores.lost]} labels={[...scores.distribution.map((_, i) => String(i + 1)), 'X']} />
@@ -153,9 +166,9 @@ function Distribution({ values, labels }: { values: number[]; labels: string[] }
     <ul className="mt-2 space-y-1 text-xs">
       {values.map((value, i) => (
         <li key={labels[i]} className="flex items-center gap-2">
-          <span className="w-3 text-right text-slate-400">{labels[i]}</span>
-          <span className="h-4 rounded bg-slate-600" style={{ width: `${Math.max(4, (value / top) * 100)}%` }} aria-hidden="true" />
-          <span className="text-slate-300">{value}</span>
+          <span className="w-3 text-right text-muted">{labels[i]}</span>
+          <span className="h-4 rounded bg-accent/70" style={{ width: `${Math.max(4, (value / top) * 100)}%` }} aria-hidden="true" />
+          <span className="text-fg-soft">{value}</span>
         </li>
       ))}
     </ul>
@@ -173,18 +186,18 @@ function UnreadNews() {
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold">News non lues</h2>
-        <Link to="/news" className="text-sm text-amber-400 hover:underline">
+        <h2 className="text-lg font-bold">News non lues</h2>
+        <Link to="/news" className={ui.link}>
           Lire les news
         </Link>
       </div>
       {unread.length === 0 ? (
-        <p className="mt-1 text-sm text-slate-400">Rien de nouveau, ou l’édition du jour n’est pas encore chargée.</p>
+        <p className="mt-1 text-sm text-muted">Rien de nouveau, ou l’édition du jour n’est pas encore chargée.</p>
       ) : (
         <ul className="mt-2 grid grid-cols-2 gap-2 text-sm">
           {byTopic.map((t) => (
-            <li key={t.id} className="flex justify-between rounded-lg bg-slate-900/60 px-3 py-2">
-              <span className="text-slate-300">{t.name}</span>
+            <li key={t.id} className="flex justify-between rounded-xl bg-surface-2 px-3 py-2">
+              <span className="text-fg-soft">{t.name}</span>
               <span className="font-semibold">{t.count}</span>
             </li>
           ))}
