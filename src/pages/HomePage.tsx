@@ -1,24 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { DEFAULT_GAMES, type Game } from '../games/catalog'
+import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
 import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../games/stats'
 import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
-import { TOPICS } from '../news/sources'
+import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
 import { lastDayHeadlines } from '../news/store'
 import { Card, PageTitle } from '../ui/components'
-
-const gameIds = DEFAULT_GAMES.map((g) => g.id)
 
 export function HomePage() {
   const today = useToday()
   const plays = useLiveQuery(() => db.plays.toArray(), [])
-  if (!plays) return null
+  const games = useGames()
+  if (!plays || !games) return null
 
   const todayIds = new Set(plays.filter((p) => p.day === today).map((p) => p.gameId))
-  const remaining = DEFAULT_GAMES.filter((g) => !todayIds.has(g.id))
-  const complete = completeDays(plays, gameIds)
+  const remaining = games.filter((g) => !todayIds.has(g.id))
+  const complete = completeDays(plays, games.map((g) => g.id))
   const routine = streaks(complete, today)
 
   return (
@@ -33,8 +32,8 @@ export function HomePage() {
             </Link>
           </div>
           <p className="mt-1 text-3xl font-bold">
-            {todayIds.size}
-            <span className="text-lg font-normal text-slate-400"> / {DEFAULT_GAMES.length}</span>
+            {games.length - remaining.length}
+            <span className="text-lg font-normal text-slate-400"> / {games.length}</span>
           </p>
           <p className="mt-1 text-sm text-slate-400">
             {remaining.length === 0 ? 'Tous les jeux sont faits. Bravo !' : `Restants : ${remaining.map((g) => g.name).join(', ')}.`}
@@ -55,7 +54,7 @@ export function HomePage() {
           <h2 id="stats-title" className="pt-2 font-semibold">
             Statistiques par jeu
           </h2>
-          {DEFAULT_GAMES.map((game) => (
+          {games.map((game) => (
             <GameStatsCard key={game.id} game={game} stats={gameStats(plays, game.id, today)} />
           ))}
         </section>
@@ -165,9 +164,12 @@ function Distribution({ values, labels }: { values: number[]; labels: string[] }
 
 /** Titres non lus des dernières 24 h, par sujet. */
 function UnreadNews() {
-  const unread = useLiveQuery(async () => (await lastDayHeadlines(db)).filter((h) => !h.read), [])
-  if (!unread) return null
-  const byTopic = TOPICS.map((t) => ({ ...t, count: unread.filter((h) => h.topic === t.id).length }))
+  const all = useLiveQuery(async () => (await lastDayHeadlines(db)).filter((h) => !h.read), [])
+  const topics = useTopicSettings()
+  if (!all || !topics) return null
+  const followed = topics.filter((t) => t.followed)
+  const unread = all.filter((h) => followed.some((t) => t.id === h.topic && matchesKeywords(`${h.title} ${h.summary}`, t.keywords)))
+  const byTopic = followed.map((t) => ({ ...t, count: unread.filter((h) => h.topic === t.id).length }))
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-4">

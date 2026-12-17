@@ -1,24 +1,26 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { DEFAULT_GAMES, type Game } from '../games/catalog'
+import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
 import { markPlayed, saveResult, sortGames, unmarkPlayed } from '../games/plays'
 import { MAX_RESULT_LENGTH } from '../games/result'
 import { useToday } from '../lib/useToday'
+import { useGames } from '../settings/settings'
 import { Card, PageTitle } from '../ui/components'
 
 export function GamesPage() {
   const today = useToday()
   const plays = useLiveQuery(() => db.plays.where('day').equals(today).toArray(), [today])
-  if (!plays) return null
+  const list = useGames()
+  if (!plays || !list) return null
 
   const byGame = new Map(plays.map((play) => [play.gameId, play]))
-  const games = sortGames(DEFAULT_GAMES, plays)
-  const done = plays.length
+  const games = sortGames(list, plays)
+  const done = list.filter((g) => byGame.has(g.id)).length
 
   return (
     <>
-      <PageTitle subtitle={`${done} sur ${DEFAULT_GAMES.length} ouverts aujourd’hui. Chaque jeu s’ouvre sur son site officiel.`}>Jeux</PageTitle>
+      <PageTitle subtitle={`${done} sur ${list.length} ouverts aujourd’hui. Chaque jeu s’ouvre sur son site officiel.`}>Jeux</PageTitle>
       <ul className="space-y-3">
         {games.map((game) => (
           <li key={game.id}>
