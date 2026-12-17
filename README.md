@@ -6,7 +6,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V1 validée le 2026-12-17. Squelette en place et page Jeux : cartes-liens vers les jeux officiels, résultat collé facultatif. Accueil, News et Réglages encore vides.
+Spec V1 validée le 2026-12-17. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif) et Accueil (séries, calendrier, statistiques par jeu). News et Réglages encore vides.
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Jarvis/Projets/Daily/`.
 
@@ -42,7 +42,7 @@ npm run icons      # régénérer les icônes depuis public/favicon.svg
 ```
 src/App.tsx      navigation et liste des pages
 src/pages/       écrans : Accueil, Jeux, News, Réglages
-src/games/       jeux : liste par défaut, base locale (Dexie), jeux joués, lecture des résultats collés
+src/games/       jeux : liste par défaut, base locale (Dexie), jeux joués, résultats collés, statistiques
 src/ui/          composants communs
 src/lib/useToday.ts  jour courant, mis à jour à minuit
 src/lib/days.ts  calculs de jours (format AAAA-MM-JJ)
