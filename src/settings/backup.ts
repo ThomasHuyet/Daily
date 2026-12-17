@@ -8,7 +8,7 @@ const playSchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   openedAt: z.string().max(40),
   result: z.string().max(1000).optional(),
-  score: z.object({ attempts: z.number().int().min(1).max(20).nullable(), max: z.number().int().min(1).max(20) }).optional(),
+  score: z.object({ attempts: z.number().int().min(1).max(10_000).nullable(), max: z.number().int().min(1).max(20).nullable() }).optional(),
 })
 
 /** Fichier de sauvegarde : jeux joués et réglages. Les news ne sont pas sauvegardées (elles se rechargent). */

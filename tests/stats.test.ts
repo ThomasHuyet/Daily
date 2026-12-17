@@ -38,6 +38,12 @@ describe('statistiques par jeu', () => {
     expect(stats.scores).toEqual({ count: 3, average: 3.5, distribution: [0, 0, 1, 1, 0, 0], lost: 1, max: 6 })
   })
 
+  it('donne la moyenne des coups, sans répartition, pour un jeu sans limite', () => {
+    const counted = (day: string, attempts: number): Play => ({ ...play('cemantix', day), score: { attempts, max: null } })
+    const stats = gameStats([counted('2026-12-16', 40), counted('2026-12-17', 60)], 'cemantix', '2026-12-17')
+    expect(stats.scores).toEqual({ count: 2, average: 50, distribution: [], lost: 0, max: null })
+  })
+
   it("n'affiche pas de scores pour un jeu sans score lu", () => {
     expect(gameStats([play('flagle', '2026-12-17')], 'flagle', '2026-12-17').scores).toBeUndefined()
   })
