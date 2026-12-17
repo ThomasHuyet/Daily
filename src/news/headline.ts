@@ -1,0 +1,21 @@
+import { z } from 'zod'
+
+/** Un titre tel que la fonction serveur le renvoie à l'app. */
+export const headlineSchema = z.object({
+  title: z.string().min(1).max(300),
+  link: z.url({ protocol: /^https?$/ }),
+  summary: z.string().max(400),
+  /** ISO 8601. */
+  publishedAt: z.iso.datetime({ offset: true }),
+  source: z.string().min(1).max(80),
+  lang: z.enum(['fr', 'en']),
+})
+export type Headline = z.infer<typeof headlineSchema>
+
+export const newsResponseSchema = z.object({
+  topic: z.string(),
+  headlines: z.array(headlineSchema).max(500),
+  /** Médias dont le flux n'a pas pu être lu, pour l'afficher sans tout bloquer. */
+  failed: z.array(z.string()),
+})
+export type NewsResponse = z.infer<typeof newsResponseSchema>

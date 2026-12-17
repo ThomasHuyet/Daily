@@ -1,0 +1,83 @@
+import { XMLParser } from 'fast-xml-parser'
+import { headlineSchema, type Headline } from './headline'
+import type { Feed } from './sources'
+
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '',
+  // Pas d'entités personnalisées : un flux piégé ne peut pas faire gonfler le texte.
+  processEntities: true,
+  htmlEntities: true,
+})
+
+const asArray = <T>(value: T | T[] | undefined): T[] => (value === undefined ? [] : Array.isArray(value) ? value : [value])
+
+/** Texte d'un champ XML, qu'il soit simple, en CDATA ou avec attributs. */
+function text(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') return String(value)
+  if (value && typeof value === 'object' && '#text' in value) return String((value as { '#text': unknown })['#text'])
+  return ''
+}
+
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+
+/** Décode les entités HTML courantes (souvent laissées dans les CDATA des flux). */
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === '#') {
+      const n = code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10)
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : match
+    }
+    return NAMED[code.toLowerCase()] ?? match
+  })
+}
+
+/**
+ * Retire les balises HTML et réduit les espaces : on n'affiche jamais le HTML d'un flux.
+ * Le texte obtenu est affiché comme du texte par React, jamais interprété comme du HTML.
+ */
+export function plain(html: string, max: number): string {
+  const stripped = decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
+  return stripped.length > max ? `${stripped.slice(0, max - 1).trimEnd()}…` : stripped
+}
+
+function atomLink(value: unknown): string {
+  const links = asArray(value as Record<string, string> | Record<string, string>[])
+  const alternate = links.find((l) => typeof l === 'object' && (!l.rel || l.rel === 'alternate')) ?? links[0]
+  return typeof alternate === 'object' ? (alternate.href ?? '') : text(alternate)
+}
+
+/** Lit un flux RSS 2.0 ou Atom. Les entrées incomplètes ou invalides sont ignorées. */
+export function parseFeed(xml: string, feed: Feed): Headline[] {
+  const doc = parser.parse(xml) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+  const rssItems = asArray(doc.rss?.channel?.item)
+  const atomEntries = asArray(doc.feed?.entry)
+
+  const raw = [
+    ...rssItems.map((item) => ({
+      title: text(item.title),
+      link: text(item.link) || text(item.guid),
+      summary: text(item.description),
+      date: text(item.pubDate) || text(item['dc:date']),
+    })),
+    ...atomEntries.map((entry) => ({
+      title: text(entry.title),
+      link: atomLink(entry.link),
+      summary: text(entry.summary) || text(entry.content),
+      date: text(entry.published) || text(entry.updated),
+    })),
+  ]
+
+  return raw.flatMap((item) => {
+    const date = new Date(item.date)
+    const parsed = headlineSchema.safeParse({
+      title: plain(item.title, 300),
+      link: item.link.trim(),
+      summary: plain(item.summary, 400),
+      publishedAt: Number.isNaN(date.getTime()) ? '' : date.toISOString(),
+      source: feed.source,
+      lang: feed.lang,
+    })
+    return parsed.success ? [parsed.data] : []
+  })
+}

@@ -12,6 +12,8 @@ export default defineConfig({
     // et fonctionne hors ligne une fois chargée.
     VitePWA({
       registerType: 'autoUpdate',
+      // Les appels à la fonction serveur des news ne passent jamais par la page de secours hors ligne.
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Daily',

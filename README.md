@@ -6,13 +6,13 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V1 validée le 2026-12-17. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif) et Accueil (séries, calendrier, statistiques par jeu). News et Réglages encore vides.
+Spec V1 validée le 2026-12-17. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif) Accueil (séries, calendrier, statistiques par jeu, news non lues) et News (fonction serveur RSS, newsletter par sujet ; aucun média branché tant que leurs conditions ne sont pas vérifiées). Réglages encore vides.
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Jarvis/Projets/Daily/`.
 
 ## Stack
 
-Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). La fonction serveur des news arrive avec la page News.
+Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). Les news passent par une fonction serveur Vercel (`api/news.ts`), qui ne lit que les flux listés dans `src/news/sources.ts`.
 
 | Brique | Choix envisagé | Rôle |
 | --- | --- | --- |
@@ -29,7 +29,8 @@ Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). La fonctio
 
 ```bash
 npm install        # installer les dépendances (une fois)
-npm run dev        # lancer l'app en local (http://localhost:5173)
+npm run dev        # lancer l'app en local (http://localhost:5173), sans la fonction serveur des news
+npx vercel dev     # lancer l'app avec la fonction serveur des news
 npm run typecheck  # vérifier les types
 npm run lint       # vérifier le style du code
 npm test           # tests
@@ -43,6 +44,8 @@ npm run icons      # régénérer les icônes depuis public/favicon.svg
 src/App.tsx      navigation et liste des pages
 src/pages/       écrans : Accueil, Jeux, News, Réglages
 src/games/       jeux : liste par défaut, base locale (Dexie), jeux joués, résultats collés, statistiques
+src/news/        news : sujets et flux autorisés, lecture RSS/Atom, édition du jour, stockage
+api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
 src/ui/          composants communs
 src/lib/useToday.ts  jour courant, mis à jour à minuit
 src/lib/days.ts  calculs de jours (format AAAA-MM-JJ)
