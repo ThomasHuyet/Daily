@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Flux fictif pour les tests : aucun contenu réel. -->
+<rss version="2.0">
+  <channel>
+    <title>Média fictif</title>
+    <item>
+      <title><![CDATA[Un titre <b>fictif</b> &amp; important]]></title>
+      <link>https://media.example/article-1</link>
+      <description><![CDATA[<p>Résumé   fictif avec <a href="https://x.example">un lien</a>.</p>]]></description>
+      <pubDate>Thu, 17 Dec 2026 08:30:00 +0100</pubDate>
+    </item>
+    <item>
+      <title>Sans date</title>
+      <link>https://media.example/article-2</link>
+    </item>
+    <item>
+      <title>Lien piégé</title>
+      <link>javascript:alert(1)</link>
+      <pubDate>Thu, 17 Dec 2026 09:00:00 +0100</pubDate>
+    </item>
+  </channel>
+</rss>

@@ -5,7 +5,9 @@ import { db, type Play } from '../games/db'
 import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../games/stats'
 import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
-import { Card, PageTitle, Upcoming } from '../ui/components'
+import { TOPICS } from '../news/sources'
+import { lastDayHeadlines } from '../news/store'
+import { Card, PageTitle } from '../ui/components'
 
 const gameIds = DEFAULT_GAMES.map((g) => g.id)
 
@@ -58,7 +60,7 @@ export function HomePage() {
           ))}
         </section>
 
-        <Upcoming>News : nombre de titres non lus par sujet, avec la page News.</Upcoming>
+        <UnreadNews />
 
         <Link to="/reglages" className="inline-block text-sm text-amber-400 hover:underline">
           Réglages
@@ -158,5 +160,34 @@ function Distribution({ values, labels }: { values: number[]; labels: string[] }
         </li>
       ))}
     </ul>
+  )
+}
+
+/** Titres non lus des dernières 24 h, par sujet. */
+function UnreadNews() {
+  const unread = useLiveQuery(async () => (await lastDayHeadlines(db)).filter((h) => !h.read), [])
+  if (!unread) return null
+  const byTopic = TOPICS.map((t) => ({ ...t, count: unread.filter((h) => h.topic === t.id).length }))
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-semibold">News non lues</h2>
+        <Link to="/news" className="text-sm text-amber-400 hover:underline">
+          Lire les news
+        </Link>
+      </div>
+      {unread.length === 0 ? (
+        <p className="mt-1 text-sm text-slate-400">Rien de nouveau, ou l’édition du jour n’est pas encore chargée.</p>
+      ) : (
+        <ul className="mt-2 grid grid-cols-2 gap-2 text-sm">
+          {byTopic.map((t) => (
+            <li key={t.id} className="flex justify-between rounded-lg bg-slate-900/60 px-3 py-2">
+              <span className="text-slate-300">{t.name}</span>
+              <span className="font-semibold">{t.count}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   )
 }
