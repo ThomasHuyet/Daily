@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { db, type StoredHeadline } from '../games/db'
 import { useToday } from '../lib/useToday'
 import { EDITION_SIZE } from '../news/edition'
-import { FEEDS, TOPICS, type Topic } from '../news/sources'
+import { FEEDS, type Topic } from '../news/sources'
 import { lastDayHeadlines, markRead } from '../news/store'
 import { useEdition } from '../news/useEdition'
+import { matchesKeywords, useTopicSettings, type TopicSetting } from '../settings/settings'
 import { Card, PageTitle } from '../ui/components'
 
 const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -15,6 +16,7 @@ export function NewsPage() {
   const { status, refresh } = useEdition(today)
   const recent = useLiveQuery(() => lastDayHeadlines(db), [])
   const editions = useLiveQuery(() => db.editions.toArray(), [])
+  const topics = useTopicSettings()
 
   if (FEEDS.length === 0) {
     return (
@@ -38,20 +40,25 @@ export function NewsPage() {
         {failed.length > 0 && status !== 'error' && <span className="text-slate-500">Flux indisponible : {failed.join(', ')}.</span>}
       </div>
       <div className="space-y-4">
-        {TOPICS.map((topic) => (
-          <TopicSection key={topic.id} topic={topic} headlines={(recent ?? []).filter((h) => h.topic === topic.id)} />
-        ))}
+        {(topics ?? [])
+          .filter((t) => t.followed)
+          .map((topic) => (
+            <TopicSection key={topic.id} topic={topic} headlines={(recent ?? []).filter((h) => h.topic === topic.id && matchesKeywords(`${h.title} ${h.summary}`, topic.keywords))} />
+          ))}
       </div>
     </>
   )
 }
 
-function TopicSection({ topic, headlines }: { topic: Topic; headlines: StoredHeadline[] }) {
+function TopicSection({ topic, headlines }: { topic: Topic & TopicSetting; headlines: StoredHeadline[] }) {
   const [all, setAll] = useState(false)
   const shown = all ? headlines : headlines.slice(0, EDITION_SIZE)
   return (
     <Card>
-      <h2 className="mb-2 font-semibold">{topic.name}</h2>
+      <h2 className="mb-2 font-semibold">
+        {topic.name}
+        {topic.keywords.length > 0 && <span className="ml-2 text-xs font-normal text-slate-400">filtré : {topic.keywords.join(', ')}</span>}
+      </h2>
       {headlines.length === 0 ? (
         <p className="text-sm text-slate-500">Pas de titre dans les dernières 24 h.</p>
       ) : (

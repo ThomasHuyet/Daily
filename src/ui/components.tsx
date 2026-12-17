@@ -12,8 +12,3 @@ export function PageTitle({ children, subtitle }: { children: ReactNode; subtitl
     </header>
   )
 }
-
-/** Bloc provisoire : ce qui arrivera sur la page avec la prochaine PR. */
-export function Upcoming({ children }: { children: ReactNode }) {
-  return <Card className="border border-dashed border-slate-600 bg-transparent text-slate-400">{children}</Card>
-}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { db } from '../games/db'
 import type { Day } from '../lib/days'
-import { TOPICS } from './sources'
+import { loadTopicSettings } from '../settings/settings'
 import { needsRefresh, purgeOld, refreshTopic } from './store'
 
 export type EditionStatus = 'idle' | 'loading' | 'error'
@@ -14,7 +14,8 @@ export function useEdition(today: Day) {
     setStatus('loading')
     await purgeOld(db, today)
     const topics = []
-    for (const t of TOPICS) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
+    const followed = (await loadTopicSettings(db)).filter((t) => t.followed)
+    for (const t of followed) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
     const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
     setStatus(results.some((r) => r.status === 'rejected') ? 'error' : 'idle')
   }

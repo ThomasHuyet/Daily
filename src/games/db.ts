@@ -46,7 +46,14 @@ export interface Edition {
   failed: string[]
 }
 
+/** Un réglage : liste des jeux, sujets suivis… (voir src/settings/settings.ts). */
+export interface SettingEntry {
+  key: string
+  value: unknown
+}
+
 export type DailyDB = Dexie & {
+  settings: EntityTable<SettingEntry, 'key'>
   plays: EntityTable<Play, 'id'>
   headlines: EntityTable<StoredHeadline, 'id'>
   editions: EntityTable<Edition, 'topic'>
@@ -61,6 +68,10 @@ export function openDb(name = 'daily'): DailyDB {
   db.version(2).stores({
     headlines: 'id, topic, publishedAt',
     editions: 'topic',
+  })
+  // Version 3 : ajoute les réglages. Sans réglage enregistré, l'app garde ses listes par défaut.
+  db.version(3).stores({
+    settings: 'key',
   })
   return db
 }
