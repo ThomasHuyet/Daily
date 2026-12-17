@@ -4,44 +4,66 @@ import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
 import { markPlayed, saveResult, sortGames, unmarkPlayed } from '../games/plays'
 import { MAX_RESULT_LENGTH } from '../games/result'
+import { streaks } from '../games/stats'
 import { useToday } from '../lib/useToday'
 import { useGames } from '../settings/settings'
-import { Card, PageTitle } from '../ui/components'
+import { GamesEditor } from '../ui/GamesEditor'
+import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 
 export function GamesPage() {
   const today = useToday()
-  const plays = useLiveQuery(() => db.plays.where('day').equals(today).toArray(), [today])
+  const plays = useLiveQuery(() => db.plays.toArray(), [])
   const list = useGames()
+  const [editing, setEditing] = useState(false)
   if (!plays || !list) return null
 
-  const byGame = new Map(plays.map((play) => [play.gameId, play]))
-  const games = sortGames(list, plays)
+  const todayPlays = plays.filter((p) => p.day === today)
+  const byGame = new Map(todayPlays.map((play) => [play.gameId, play]))
+  const games = sortGames(list, todayPlays)
   const done = list.filter((g) => byGame.has(g.id)).length
+  const streakOf = (id: string) => streaks(plays.filter((p) => p.gameId === id).map((p) => p.day), today).current
 
   return (
     <>
-      <PageTitle subtitle={`${done} sur ${list.length} ouverts aujourd’hui. Chaque jeu s’ouvre sur son site officiel.`}>Jeux</PageTitle>
-      <ul className="space-y-3">
-        {games.map((game) => (
-          <li key={game.id}>
-            <GameCard game={game} play={byGame.get(game.id)} today={today} />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-6 text-sm text-slate-500">
-        Un jeu ouvert passe en transparent jusqu’à minuit. Clic par erreur : appui long (clic droit sur PC) ou « Pas joué ».
-      </p>
+      <PageTitle
+        subtitle={editing ? 'Ta liste de jeux' : `${done} sur ${list.length} faits aujourd’hui`}
+        action={
+          <button type="button" className={ui.secondary} onClick={() => setEditing(!editing)} aria-pressed={editing}>
+            <Icon name={editing ? 'check' : 'edit'} size={18} />
+            {editing ? 'Terminé' : 'Modifier'}
+          </button>
+        }
+      >
+        Jeux
+      </PageTitle>
+      {editing ? (
+        <GamesEditor />
+      ) : (
+        <>
+          <ul className="space-y-2">
+            {games.map((game) => (
+              <li key={game.id}>
+                <GameCard game={game} index={list.indexOf(game)} play={byGame.get(game.id)} streak={streakOf(game.id)} today={today} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">
+            Chaque jeu s’ouvre sur son site officiel. Clic par erreur : appui long (clic droit sur PC) ou « Pas joué ».
+          </p>
+        </>
+      )}
     </>
   )
 }
 
-function GameCard({ game, play, today }: { game: Game; play?: Play; today: string }) {
+function GameCard({ game, index, play, streak, today }: { game: Game; index: number; play?: Play; streak: number; today: string }) {
   const [editing, setEditing] = useState(false)
   const played = play !== undefined
 
   return (
-    <Card className={`transition-opacity ${played ? 'opacity-50 focus-within:opacity-100 hover:opacity-100' : ''}`}>
+    <Card className="p-3" done={played}>
       <div className="flex items-center gap-3">
+        <GameMark name={game.name} index={index} />
         {/* noopener noreferrer : le site du jeu ne voit ni ne contrôle l'onglet de Daily. */}
         <a
           href={game.url}
@@ -53,32 +75,39 @@ function GameCard({ game, play, today }: { game: Game; play?: Play; today: strin
             event.preventDefault()
             void unmarkPlayed(db, game.id, today)
           }}
-          className="min-w-0 flex-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          className="min-w-0 flex-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span className="block text-lg font-semibold">{game.name}</span>
-          <span className="block text-sm text-slate-400">
-            {game.kind}
-            {played && ' · ouvert aujourd’hui'}
-          </span>
+          <span className="block font-bold">{game.name}</span>
+          {played ? (
+            <span className="flex items-center gap-1 text-sm font-medium text-mint">
+              <span className="pop inline-flex">
+                <Icon name="check" size={16} />
+              </span>
+              Fait{play.score ? ` · ${scoreLabel(play.score)}` : ''}
+            </span>
+          ) : (
+            <span className="block text-sm text-muted">{game.kind || 'À faire'}</span>
+          )}
         </a>
+        <Streak days={streak} label={`Série de ${game.name}`} />
         {played && (
-          <button type="button" onClick={() => void unmarkPlayed(db, game.id, today)} className="shrink-0 text-xs text-slate-400 hover:text-slate-200">
+          <button type="button" onClick={() => void unmarkPlayed(db, game.id, today)} className="shrink-0 rounded-lg px-2 py-2 text-xs text-muted hover:text-fg">
             Pas joué
           </button>
         )}
       </div>
 
       {played && !editing && (
-        <div className="mt-3 flex items-center gap-3 border-t border-slate-700 pt-3 text-sm">
+        <div className="mt-3 flex items-center gap-3 border-t border-line pt-2 text-sm">
           {play.result ? (
             <>
-              <span className="flex-1 truncate text-slate-300">{play.score ? scoreLabel(play.score) : 'Résultat enregistré'}</span>
-              <button type="button" onClick={() => setEditing(true)} className="text-amber-400 hover:underline">
+              <span className="flex-1 truncate text-fg-soft">Résultat enregistré</span>
+              <button type="button" onClick={() => setEditing(true)} className={ui.link}>
                 Modifier
               </button>
             </>
           ) : (
-            <button type="button" onClick={() => setEditing(true)} className="text-amber-400 hover:underline">
+            <button type="button" onClick={() => setEditing(true)} className={ui.link}>
               Coller mon résultat (facultatif)
             </button>
           )}
@@ -101,28 +130,28 @@ function ResultForm({ game, initial, today, onClose }: { game: Game; initial: st
 
   return (
     <form
-      className="mt-3 space-y-2 border-t border-slate-700 pt-3"
+      className="mt-3 space-y-2 border-t border-line pt-3"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
       }}
     >
-      <label className="block text-sm text-slate-300">
+      <label className="block text-sm text-fg-soft">
         Texte du bouton Partager de {game.name}
         <textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={MAX_RESULT_LENGTH}
           rows={4}
-          className="mt-1 w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 font-mono text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
+          className={`mt-1 font-mono ${ui.input}`}
         />
       </label>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex gap-3 text-sm">
-        <button type="submit" className="rounded-lg bg-amber-400 px-3 py-1.5 font-medium text-slate-950 hover:bg-amber-300">
+        <button type="submit" className={ui.primary}>
           Enregistrer
         </button>
-        <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-200">
+        <button type="button" onClick={onClose} className="px-2 text-muted hover:text-fg">
           Annuler
         </button>
       </div>

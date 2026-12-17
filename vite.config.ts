@@ -13,17 +13,18 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // Les appels à la fonction serveur des news ne passent jamais par la page de secours hors ligne.
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // La police est mise en cache avec l'app : elle reste là hors ligne.
+      workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'] },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'Daily',
         short_name: 'Daily',
-        description: "Ta routine du jour : jeux et news.",
+        description: "Tes jeux du jour et tes news.",
         lang: 'fr',
         start_url: '/',
         display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
+        background_color: '#0f1020',
+        theme_color: '#0f1020',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
