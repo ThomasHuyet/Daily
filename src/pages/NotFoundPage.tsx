@@ -1,0 +1,13 @@
+import { Link } from 'react-router'
+import { PageTitle } from '../ui/components'
+
+export function NotFoundPage() {
+  return (
+    <>
+      <PageTitle subtitle="Cette page n’existe pas.">Introuvable</PageTitle>
+      <Link to="/" className="text-amber-400 hover:underline">
+        Retour à l’accueil
+      </Link>
+    </>
+  )
+}

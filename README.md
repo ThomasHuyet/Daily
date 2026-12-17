@@ -6,13 +6,13 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Cadrage de la V1 en cours. Pas encore de code : la spec doit d'abord être validée.
+Spec V1 validée le 2026-12-17. Squelette de l'app en place : les trois pages (Accueil, Jeux, News) et les Réglages, encore vides.
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Jarvis/Projets/Daily/`.
 
-## Stack envisagée
+## Stack
 
-Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer), à confirmer avec la spec :
+Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). Dexie, Zod et la fonction serveur arrivent avec les fonctionnalités qui s'en servent.
 
 | Brique | Choix envisagé | Rôle |
 | --- | --- | --- |
@@ -24,6 +24,28 @@ Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer), à confirm
 | Tests | Vitest | Tests automatiques |
 | Serveur léger | Fonction serverless (Vercel) | Lire les flux de news que le navigateur ne peut pas charger directement |
 | CI | GitHub Actions | Vérifications à chaque PR |
+
+## Commandes
+
+```bash
+npm install        # installer les dépendances (une fois)
+npm run dev        # lancer l'app en local (http://localhost:5173)
+npm run typecheck  # vérifier les types
+npm run lint       # vérifier le style du code
+npm test           # tests
+npm run build      # compiler dans dist/
+npm run icons      # régénérer les icônes depuis public/favicon.svg
+```
+
+## Organisation
+
+```
+src/App.tsx      navigation et liste des pages
+src/pages/       écrans : Accueil, Jeux, News, Réglages
+src/ui/          composants communs
+src/lib/days.ts  calculs de jours (format AAAA-MM-JJ)
+tests/           tests Vitest
+```
 
 ## Règles
 
