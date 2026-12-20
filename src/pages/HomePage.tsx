@@ -150,9 +150,12 @@ function GameStatsCard({ game, index, stats }: { game: Game; index: number; stat
       {scores && (
         <div className="mt-3">
           <p className="text-sm text-muted">
-            Moyenne : {scores.average === null ? '—' : `${scores.average.toFixed(1).replace('.', ',')} essais`} · {scores.count} résultat{scores.count > 1 ? 's' : ''} collé{scores.count > 1 ? 's' : ''}
+            Moyenne : {scores.average === null ? '—' : `${scores.average.toFixed(1).replace('.', ',')} ${scores.max === null ? 'coups' : 'essais'}`} · {scores.count} résultat
+            {scores.count > 1 ? 's' : ''} collé{scores.count > 1 ? 's' : ''}
           </p>
-          <Distribution values={[...scores.distribution, scores.lost]} labels={[...scores.distribution.map((_, i) => String(i + 1)), 'X']} />
+          {scores.max !== null && (
+            <Distribution values={[...scores.distribution, scores.lost]} labels={[...scores.distribution.map((_, i) => String(i + 1)), 'X']} />
+          )}
         </div>
       )}
     </Card>

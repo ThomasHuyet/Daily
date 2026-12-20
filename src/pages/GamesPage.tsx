@@ -160,5 +160,6 @@ function ResultForm({ game, initial, today, onClose }: { game: Game; initial: st
 }
 
 function scoreLabel(score: NonNullable<Play['score']>): string {
+  if (score.max === null) return `${score.attempts} coups`
   return score.attempts === null ? `Perdu (X/${score.max})` : `${score.attempts}/${score.max}`
 }

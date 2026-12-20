@@ -26,15 +26,16 @@ export function streaks(days: Iterable<Day>, today: Day): Streaks {
 export interface GameStats {
   daysPlayed: number
   streaks: Streaks
-  /** Seulement pour un jeu dont le score est lu (Wordle). */
+  /** Seulement pour un jeu dont le score est lu (voir games/result.ts). */
   scores?: {
     count: number
     /** Moyenne des essais sur les parties gagnées ; `null` si aucune. */
     average: number | null
-    /** Nombre de parties par essais (index 0 = 1 essai), puis les parties perdues. */
+    /** Nombre de parties par essais (index 0 = 1 essai). Vide pour un jeu sans limite d'essais. */
     distribution: number[]
     lost: number
-    max: number
+    /** Essais autorisés ; `null` pour un jeu sans limite (Cémantix, Contexto). */
+    max: number | null
   }
 }
 
@@ -42,15 +43,15 @@ export function gameStats(plays: readonly Play[], gameId: string, today: Day): G
   const mine = plays.filter((p) => p.gameId === gameId)
   const scored = mine.flatMap((p) => (p.score ? [p.score] : []))
   const stats: GameStats = { daysPlayed: new Set(mine.map((p) => p.day)).size, streaks: streaks(mine.map((p) => p.day), today) }
-  const max = scored[0]?.max
-  if (max !== undefined) {
-    const distribution: number[] = Array.from({ length: max }, () => 0)
+  if (scored.length > 0) {
+    const max = scored.at(-1)?.max ?? null
+    const distribution: number[] = Array.from({ length: max ?? 0 }, () => 0)
     let lost = 0
     let total = 0
     for (const score of scored) {
       if (score.attempts === null) lost++
       else {
-        distribution[score.attempts - 1] = (distribution[score.attempts - 1] ?? 0) + 1
+        if (max !== null && score.attempts <= max) distribution[score.attempts - 1] = (distribution[score.attempts - 1] ?? 0) + 1
         total += score.attempts
       }
     }
