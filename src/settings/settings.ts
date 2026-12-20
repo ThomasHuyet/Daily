@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { z } from 'zod'
 import { DEFAULT_GAMES, type Game } from '../games/catalog'
 import { db as appDb, type DailyDB } from '../games/db'
+import { headlineSchema, type Headline } from '../news/headline'
 import { TOPICS, type Topic } from '../news/sources'
 
 export const gameSchema = z.object({
@@ -30,24 +31,68 @@ export async function saveGames(db: DailyDB, games: Game[]): Promise<void> {
   await db.settings.put({ key: 'games', value: gamesSchema.parse(games) })
 }
 
-/** Réglage de chaque sujet de la V1 ; un sujet sans réglage est suivi, sans mot-clé. */
+/**
+ * Réglage de chaque sujet, dans l'ordre choisi par l'utilisateur (onglets de la page News).
+ * Un sujet sans réglage est suivi, sans mot-clé, et se range à la fin.
+ */
 export async function loadTopicSettings(db: DailyDB): Promise<(Topic & TopicSetting)[]> {
   const parsed = topicSettingsSchema.safeParse((await db.settings.get('topics'))?.value)
-  const saved = new Map((parsed.success ? parsed.data : []).map((t) => [t.id, t]))
-  return TOPICS.map((t) => ({ ...t, followed: true, keywords: [], ...saved.get(t.id), id: t.id }))
+  const saved = parsed.success ? parsed.data : []
+  const byId = new Map(saved.map((t) => [t.id, t]))
+  const rank = (id: string) => {
+    const i = saved.findIndex((t) => t.id === id)
+    return i === -1 ? saved.length + TOPICS.findIndex((t) => t.id === id) : i
+  }
+  return TOPICS.map((t) => ({ ...t, followed: true, keywords: [], ...byId.get(t.id), id: t.id })).sort((a, b) => rank(a.id) - rank(b.id))
 }
 
 export async function saveTopicSettings(db: DailyDB, topics: TopicSetting[]): Promise<void> {
   await db.settings.put({ key: 'topics', value: topicSettingsSchema.parse(topics.map(({ id, followed, keywords }) => ({ id, followed, keywords }))) })
 }
 
+/** Intérêts : mots-clés cherchés dans tous les sujets (onglet « Mes intérêts »). */
+export const interestsSchema = z.array(z.string().trim().min(1).max(40)).max(20)
+
+export async function loadInterests(db: DailyDB): Promise<string[]> {
+  const parsed = interestsSchema.safeParse((await db.settings.get('interests'))?.value)
+  return parsed.success ? parsed.data : []
+}
+
+export async function saveInterests(db: DailyDB, interests: string[]): Promise<void> {
+  await db.settings.put({ key: 'interests', value: interestsSchema.parse([...new Set(interests.map((k) => k.trim()).filter(Boolean))]) })
+}
+
+/** Un titre mis en favori : gardé jusqu'à ce qu'on le retire, au lieu des 7 jours des autres titres. */
+export const favoriteSchema = headlineSchema.omit({ summary: true }).extend({ savedAt: z.iso.datetime({ offset: true }) })
+export type Favorite = z.infer<typeof favoriteSchema>
+export const favoritesSchema = z.array(favoriteSchema).max(1000)
+
+export async function loadFavorites(db: DailyDB): Promise<Favorite[]> {
+  const parsed = favoritesSchema.safeParse((await db.settings.get('favorites'))?.value)
+  return parsed.success ? parsed.data : []
+}
+
+/** Ajoute le titre aux favoris (en tête), ou l'en retire s'il y est déjà. Un article = son lien. */
+export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summary'>, now = new Date()): Promise<void> {
+  const favorites = await loadFavorites(db)
+  const next = favorites.some((f) => f.link === headline.link)
+    ? favorites.filter((f) => f.link !== headline.link)
+    : [{ title: headline.title, link: headline.link, publishedAt: headline.publishedAt, source: headline.source, lang: headline.lang, savedAt: now.toISOString() }, ...favorites]
+  await db.settings.put({ key: 'favorites', value: favoritesSchema.parse(next) })
+}
+
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-/** Vrai si le titre ou le résumé contient un des mots-clés (sans tenir compte des accents ni de la casse). */
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * Vrai si le titre ou le résumé contient un des mots-clés, en mot entier (pluriel en -s ou -x
+ * accepté), sans tenir compte des accents ni de la casse : « IA » trouve « l’IA » mais pas « média ».
+ */
 export function matchesKeywords(text: string, keywords: readonly string[]): boolean {
   if (keywords.length === 0) return true
   const haystack = fold(text)
-  return keywords.some((k) => haystack.includes(fold(k)))
+  return keywords.some((k) => new RegExp(`(^|[^\\p{L}\\p{N}])${escape(fold(k.trim()))}[sx]?($|[^\\p{L}\\p{N}])`, 'u').test(haystack))
 }
 
 /** Identifiant d'un nouveau jeu, tiré de son nom et unique dans la liste. */
@@ -60,3 +105,5 @@ export function newGameId(name: string, games: readonly Game[]): string {
 
 export const useGames = () => useLiveQuery(() => loadGames(appDb), [])
 export const useTopicSettings = () => useLiveQuery(() => loadTopicSettings(appDb), [])
+export const useInterests = () => useLiveQuery(() => loadInterests(appDb), [])
+export const useFavorites = () => useLiveQuery(() => loadFavorites(appDb), [])

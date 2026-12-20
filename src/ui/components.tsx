@@ -43,7 +43,7 @@ export function GameMark({ name, index }: { name: string; index: number }) {
   )
 }
 
-type IconName = 'home' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close'
+type IconName = 'home' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus'
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
@@ -68,11 +68,14 @@ const PATHS: Record<IconName, ReactNode> = {
   up: <path d="M6 15l6-6 6 6" />,
   down: <path d="M6 9l6 6 6-6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  star: <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z" />,
+  refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
+  plus: <path d="M12 5v14M5 12h14" />,
 }
 
-export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+export function Icon({ name, size = 20, filled = false }: { name: IconName; size?: number; filled?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {PATHS[name]}
     </svg>
   )

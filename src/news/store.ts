@@ -43,8 +43,15 @@ export async function purgeOld(db: DailyDB, today: Day): Promise<void> {
   await db.headlines.where('publishedAt').below(limit).delete()
 }
 
-export async function markRead(db: DailyDB, id: string): Promise<void> {
-  await db.headlines.update(id, { read: true })
+/** Marque un article comme lu, dans tous les sujets où il apparaît. */
+export async function markRead(db: DailyDB, link: string): Promise<void> {
+  await db.headlines.filter((h) => h.link === link).modify({ read: true })
+}
+
+/** « Tout marquer comme lu » sur un onglet. */
+export async function markAllRead(db: DailyDB, links: readonly string[]): Promise<void> {
+  const set = new Set(links)
+  await db.headlines.filter((h) => set.has(h.link)).modify({ read: true })
 }
 
 /** Titres des dernières 24 h, du plus récent au plus ancien (à appeler dans useLiveQuery). */
