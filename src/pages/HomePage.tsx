@@ -6,8 +6,11 @@ import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../
 import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
+import { markPlayed } from '../games/plays'
+import { dailys, dailysTopics } from '../home/dailys'
 import { lastDayHeadlines } from '../news/store'
-import { Card, GameMark, PageTitle, Streak, ui } from '../ui/components'
+import { useEdition } from '../news/useEdition'
+import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 
 export function HomePage() {
   const today = useToday()
@@ -15,8 +18,6 @@ export function HomePage() {
   const games = useGames()
   if (!plays || !games) return null
 
-  const todayIds = new Set(plays.filter((p) => p.day === today).map((p) => p.gameId))
-  const remaining = games.filter((g) => !todayIds.has(g.id))
   const complete = completeDays(plays, games.map((g) => g.id))
   const routine = streaks(complete, today)
 
@@ -24,21 +25,7 @@ export function HomePage() {
     <>
       <PageTitle subtitle={formatDayLong(dayOf())}>Daily</PageTitle>
       <div className="space-y-4">
-        <Card>
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-lg font-bold">Jeux du jour</h2>
-            <span className="text-sm font-medium text-muted">
-              {games.length - remaining.length}/{games.length} faits
-            </span>
-          </div>
-          <Progress done={games.length - remaining.length} total={games.length} />
-          <p className="mt-3 text-sm text-fg-soft">
-            {remaining.length === 0 ? 'Tous les jeux sont faits. Bravo !' : `Restants : ${remaining.map((g) => g.name).join(', ')}.`}
-          </p>
-          <Link to="/jeux" className={`mt-3 w-full ${ui.primary}`}>
-            {remaining.length === 0 ? 'Voir les jeux' : 'Ouvrir les jeux'}
-          </Link>
-        </Card>
+        <DailysCard today={today} games={games} plays={plays} />
 
         <Card>
           <div className="flex items-center justify-between gap-4">
@@ -67,14 +54,92 @@ export function HomePage() {
   )
 }
 
-/** Barre de progression en segments, un par jeu. */
-function Progress({ done, total }: { done: number; total: number }) {
+/** Bloc « Daily's » : où en est la journée, et la suite en un geste. */
+function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
+  // Prépare l'édition du jour dès l'Accueil, pour que la jauge compte les sujets (une fois par jour).
+  useEdition(today)
+  const headlines = useLiveQuery(() => lastDayHeadlines(db), [])
+  const topics = useTopicSettings()
+  if (!headlines || !topics) return null
+
+  const state = dailys(games, plays, today, dailysTopics(topics, headlines))
+  const followed = topics.some((t) => t.followed)
+  const summary = [
+    `${state.gamesDone}/${state.gamesTotal} jeux`,
+    followed ? (state.topicsTotal > 0 ? `${state.topicsRead}/${state.topicsTotal} sujets lus` : 'news en chargement') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const percent = Math.round(state.ratio * 100)
+  const next = state.next
+
   return (
-    <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Jeux faits aujourd’hui">
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`h-2.5 flex-1 rounded-full ${i < done ? 'bg-accent' : 'bg-line'}`} />
-      ))}
-    </div>
+    <Card done={next.kind === 'done'}>
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="text-lg font-bold">Daily’s</h2>
+        <span className="text-sm font-medium text-muted">{summary}</span>
+      </div>
+      <div
+        className="mt-3 h-3 overflow-hidden rounded-full bg-line"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label="Journée faite"
+        aria-valuetext={summary}
+      >
+        <span className={`block h-full rounded-full transition-[width] ${next.kind === 'done' ? 'bg-mint' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
+      </div>
+
+      {next.kind === 'game' && (
+        <>
+          <p className="mt-3 text-sm text-fg-soft">Prochain jeu : {next.game.name}.</p>
+          {/* Même geste que sur la page Jeux : le jeu s'ouvre et passe en « fait ». */}
+          <a
+            href={next.game.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => void markPlayed(db, next.game.id, today)}
+            className={`mt-3 w-full ${ui.primary}`}
+          >
+            Continuer : {next.game.name}
+            <Icon name="arrow" size={18} />
+          </a>
+        </>
+      )}
+      {next.kind === 'news' && (
+        <>
+          <p className="mt-3 text-sm text-fg-soft">
+            Jeux faits. Place aux news : {next.topic.name}, {next.topic.unread} titre{next.topic.unread > 1 ? 's' : ''} non lu{next.topic.unread > 1 ? 's' : ''}.
+          </p>
+          <Link to={`/news?onglet=${next.topic.id}`} className={`mt-3 w-full ${ui.primary}`}>
+            Continuer : {next.topic.name}
+            <Icon name="arrow" size={18} />
+          </Link>
+        </>
+      )}
+      {next.kind === 'done' && <DayDone today={today} games={games} plays={plays} />}
+    </Card>
+  )
+}
+
+/** Fin de journée : un message et la série de chaque jeu. */
+function DayDone({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
+  return (
+    <>
+      <p className="mt-3 font-semibold text-mint">{games.length === 0 ? 'Ajoute des jeux depuis la page Jeux pour lancer ta journée.' : 'Journée bouclée : jeux faits et news lues. À demain !'}</p>
+      {games.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Séries par jeu">
+          {games.map((game, i) => (
+            <li key={game.id} className="flex items-center gap-2 rounded-xl bg-surface-2 py-1 pr-3 pl-1">
+              <GameMark name={game.name} index={i} />
+              <span className="text-sm font-medium">{game.name}</span>
+              <Streak days={gameStats(plays, game.id, today).streaks.current} label={`Série de ${game.name}`} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 
