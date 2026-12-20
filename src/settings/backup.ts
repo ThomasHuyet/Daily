@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { DailyDB } from '../games/db'
-import { gamesSchema, topicSettingsSchema } from './settings'
+import { favoritesSchema, gamesSchema, interestsSchema, topicSettingsSchema } from './settings'
 
 const playSchema = z.object({
   id: z.string().max(80),
@@ -11,7 +11,11 @@ const playSchema = z.object({
   score: z.object({ attempts: z.number().int().min(1).max(10_000).nullable(), max: z.number().int().min(1).max(20).nullable() }).optional(),
 })
 
-/** Fichier de sauvegarde : jeux joués et réglages. Les news ne sont pas sauvegardées (elles se rechargent). */
+/**
+ * Fichier de sauvegarde : jeux joués, réglages, intérêts et favoris. Les autres news
+ * ne sont pas sauvegardées (elles se rechargent). Les champs ajoutés en V2 sont
+ * facultatifs : une sauvegarde de la V1 reste lisible.
+ */
 export const backupSchema = z.object({
   app: z.literal('daily'),
   version: z.literal(1),
@@ -19,12 +23,26 @@ export const backupSchema = z.object({
   plays: z.array(playSchema).max(50_000),
   games: gamesSchema.optional(),
   topics: topicSettingsSchema.optional(),
+  interests: interestsSchema.optional(),
+  favorites: favoritesSchema.optional(),
 })
 export type Backup = z.infer<typeof backupSchema>
 
 export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backup> {
-  const [plays, games, topics] = await Promise.all([db.plays.toArray(), db.settings.get('games'), db.settings.get('topics')])
-  return backupSchema.parse({ app: 'daily', version: 1, exportedAt: now.toISOString(), plays, games: games?.value, topics: topics?.value })
+  const [plays, games, topics, interests, favorites] = await Promise.all([
+    db.plays.toArray(),
+    ...['games', 'topics', 'interests', 'favorites'].map((key) => db.settings.get(key)),
+  ])
+  return backupSchema.parse({
+    app: 'daily',
+    version: 1,
+    exportedAt: now.toISOString(),
+    plays,
+    games: games?.value,
+    topics: topics?.value,
+    interests: interests?.value,
+    favorites: favorites?.value,
+  })
 }
 
 /** Contrôle un fichier avant import. Rien n'est écrit tant que le fichier n'est pas valide. */
@@ -39,7 +57,7 @@ export function readBackup(text: string): { ok: true; backup: Backup } | { ok: f
   return parsed.success ? { ok: true, backup: parsed.data } : { ok: false, error: 'Ce fichier n’est pas une sauvegarde Daily valide.' }
 }
 
-/** Remplace les jeux joués et les réglages de l'appareil par ceux de la sauvegarde. */
+/** Remplace les jeux joués, les réglages et les favoris de l'appareil par ceux de la sauvegarde. */
 export async function importBackup(db: DailyDB, backup: Backup): Promise<void> {
   await db.transaction('rw', db.plays, db.settings, async () => {
     await db.plays.clear()
@@ -47,5 +65,7 @@ export async function importBackup(db: DailyDB, backup: Backup): Promise<void> {
     await db.settings.clear()
     if (backup.games) await db.settings.put({ key: 'games', value: backup.games })
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
+    if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
+    if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
   })
 }

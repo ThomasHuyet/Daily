@@ -199,9 +199,11 @@ function UnreadNews() {
       ) : (
         <ul className="mt-2 grid grid-cols-2 gap-2 text-sm">
           {byTopic.map((t) => (
-            <li key={t.id} className="flex justify-between rounded-xl bg-surface-2 px-3 py-2">
-              <span className="text-fg-soft">{t.name}</span>
-              <span className="font-semibold">{t.count}</span>
+            <li key={t.id}>
+              <Link to={`/news?onglet=${t.id}`} className="flex min-h-11 items-center justify-between rounded-xl bg-surface-2 px-3 py-2 hover:bg-line">
+                <span className="text-fg-soft">{t.name}</span>
+                <span className="font-semibold">{t.count}</span>
+              </Link>
             </li>
           ))}
         </ul>
