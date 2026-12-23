@@ -8,7 +8,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 Spec V1 validée le 2026-12-17. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif) Accueil (séries, calendrier, statistiques par jeu, news non lues) et News (fonction serveur RSS, newsletter par sujet ; aucun média branché tant que leurs conditions ne sont pas vérifiées). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
 
-Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Jarvis/Projets/Daily/`.
+Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Ultron/Projets/Daily/`.
 
 ## Stack
 
