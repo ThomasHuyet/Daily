@@ -70,6 +70,10 @@ function GameCard({ game, index, play, streak, today }: { game: Game; index: num
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => void markPlayed(db, game.id, today)}
+          // Le clic molette ouvre aussi le jeu, mais le navigateur ne le signale pas comme un clic.
+          onAuxClick={(event) => {
+            if (event.button === 1) void markPlayed(db, game.id, today)
+          }}
           onContextMenu={(event) => {
             if (!played) return
             event.preventDefault()
