@@ -55,7 +55,7 @@ function TodayCardSettings() {
       {(
         [
           ['quote', 'Citation du jour'],
-          ['fact', 'Fait scientifique du jour'],
+          ['fact', 'Fait utile du jour'],
         ] as const
       ).map(([key, label]) => (
         <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
