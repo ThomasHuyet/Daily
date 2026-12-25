@@ -15,10 +15,11 @@ import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 export function HomePage() {
   const today = useToday()
   const plays = useLiveQuery(() => db.plays.toArray(), [])
+  const dayLists = useLiveQuery(() => db.days.toArray(), [])
   const games = useGames()
-  if (!plays || !games) return null
+  if (!plays || !dayLists || !games) return null
 
-  const complete = completeDays(plays, games.map((g) => g.id))
+  const complete = completeDays(plays, dayLists)
   const routine = streaks(complete, today)
 
   return (
@@ -30,7 +31,7 @@ export function HomePage() {
         <Card>
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-lg font-bold">Calendrier</h2>
-            {/* Série globale, en petit : jours d'affilée où tous les jeux ont été ouverts. */}
+            {/* Série globale, en petit : jours d'affilée où tous les jeux de la liste du jour ont été ouverts. */}
             <span className="flex items-center gap-2 text-sm text-muted">
               Tous les jeux <Streak days={routine.current} label="Série globale" />
               <span className="text-xs">(record {routine.best} j)</span>
@@ -100,6 +101,9 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => void markPlayed(db, next.game.id, today)}
+            onAuxClick={(event) => {
+              if (event.button === 1) void markPlayed(db, next.game.id, today)
+            }}
             className={`mt-3 w-full ${ui.primary}`}
           >
             Continuer : {next.game.name}

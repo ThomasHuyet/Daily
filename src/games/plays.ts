@@ -1,22 +1,30 @@
 import type { Day } from '../lib/days'
+import { loadGames } from '../settings/settings'
 import type { Game } from './catalog'
+import { syncDayList } from './dayLists'
 import type { DailyDB, Play } from './db'
 import { parseScore, pastedResultSchema } from './result'
+
+const gameIds = (games: readonly Game[]) => games.map((g) => g.id)
 
 export const playId = (day: Day, gameId: string) => `${day}:${gameId}`
 
 /** Marque le jeu « joué aujourd'hui ». Une deuxième ouverture ne change rien. */
 export async function markPlayed(db: DailyDB, gameId: string, day: Day, now = new Date()): Promise<void> {
   const id = playId(day, gameId)
-  await db.transaction('rw', db.plays, async () => {
+  await db.transaction('rw', db.plays, db.days, db.settings, async () => {
     if (await db.plays.get(id)) return
     await db.plays.add({ id, gameId, day, openedAt: now.toISOString() })
+    await syncDayList(db, day, gameIds(await loadGames(db)))
   })
 }
 
 /** Annule un « joué » posé par erreur, résultat collé compris. */
 export async function unmarkPlayed(db: DailyDB, gameId: string, day: Day): Promise<void> {
-  await db.plays.delete(playId(day, gameId))
+  await db.transaction('rw', db.plays, db.days, db.settings, async () => {
+    await db.plays.delete(playId(day, gameId))
+    await syncDayList(db, day, gameIds(await loadGames(db)))
+  })
 }
 
 /** Enregistre le résultat collé, et son score si le format est reconnu. */
