@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { DailyDB } from '../games/db'
-import { favoritesSchema, gamesSchema, interestsSchema, topicSettingsSchema } from './settings'
+import { favoritesSchema, gamesSchema, interestsSchema, todayCardSchema, topicSettingsSchema } from './settings'
 
 const playSchema = z.object({
   id: z.string().max(80),
@@ -25,13 +25,14 @@ export const backupSchema = z.object({
   topics: topicSettingsSchema.optional(),
   interests: interestsSchema.optional(),
   favorites: favoritesSchema.optional(),
+  today: todayCardSchema.optional(),
 })
 export type Backup = z.infer<typeof backupSchema>
 
 export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backup> {
-  const [plays, games, topics, interests, favorites] = await Promise.all([
+  const [plays, games, topics, interests, favorites, today] = await Promise.all([
     db.plays.toArray(),
-    ...['games', 'topics', 'interests', 'favorites'].map((key) => db.settings.get(key)),
+    ...['games', 'topics', 'interests', 'favorites', 'today'].map((key) => db.settings.get(key)),
   ])
   return backupSchema.parse({
     app: 'daily',
@@ -42,6 +43,7 @@ export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backu
     topics: topics?.value,
     interests: interests?.value,
     favorites: favorites?.value,
+    today: today?.value,
   })
 }
 
@@ -67,5 +69,6 @@ export async function importBackup(db: DailyDB, backup: Backup): Promise<void> {
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
+    if (backup.today) await db.settings.put({ key: 'today', value: backup.today })
   })
 }

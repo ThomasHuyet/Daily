@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { exportBackup, importBackup, readBackup, type Backup } from '../settings/backup'
+import { saveTodayCard, useTodayCard } from '../settings/settings'
 import { setTheme, THEME_CHOICES, useThemeChoice } from '../settings/theme'
 import { Card, PageTitle, ui } from '../ui/components'
 
@@ -12,6 +13,7 @@ export function SettingsPage() {
       <PageTitle subtitle="Options générales">Réglages</PageTitle>
       <div className="space-y-4">
         <ThemeSettings />
+        <TodayCardSettings />
         <BackupSettings />
         <About />
       </div>
@@ -39,6 +41,28 @@ function ThemeSettings() {
         ))}
       </div>
       <p className="mt-2 text-xs text-muted">« Système » suit le réglage clair ou sombre de ton appareil. Ce choix reste sur cet appareil.</p>
+    </Card>
+  )
+}
+
+function TodayCardSettings() {
+  const shown = useTodayCard()
+  if (!shown) return null
+  return (
+    <Card>
+      <h2 className="mb-1 font-bold">Carte « Aujourd’hui »</h2>
+      <p className="mb-2 text-sm text-muted">Ce qui s’affiche chaque jour sur l’Accueil.</p>
+      {(
+        [
+          ['quote', 'Citation du jour'],
+          ['fact', 'Fait scientifique du jour'],
+        ] as const
+      ).map(([key, label]) => (
+        <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+          <input type="checkbox" checked={shown[key]} onChange={(e) => void saveTodayCard(db, { ...shown, [key]: e.target.checked })} className="size-5 accent-[var(--accent)]" />
+          {label}
+        </label>
+      ))}
     </Card>
   )
 }
