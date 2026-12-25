@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { DEFAULT_GAMES, type Game } from '../games/catalog'
 import { syncDayList } from '../games/dayLists'
 import { db as appDb, type DailyDB } from '../games/db'
+import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extras'
 import { dayOf, type Day } from '../lib/days'
 import { headlineSchema, type Headline } from '../news/headline'
 import { TOPICS, type Topic } from '../news/sources'
@@ -36,6 +37,23 @@ export async function saveGames(db: DailyDB, games: Game[], today: Day = dayOf()
     await db.settings.put({ key: 'games', value })
     await syncDayList(db, today, value.map((g) => g.id))
   })
+}
+
+/** Clé de réglage de chaque liste. Séparée de `games` : ces jeux ne comptent pas dans la journée. */
+export const EXTRA_KEYS = { free: 'freeGames', multi: 'multiGames' } as const satisfies Record<ExtraCategory, string>
+
+/**
+ * Liste « À volonté » ou « À plusieurs ». Un jeu du catalogue prend toujours sa fiche actuelle :
+ * si on corrige son lien dans l'app, la liste déjà enregistrée suit.
+ */
+export async function loadExtraGames(db: DailyDB, category: ExtraCategory): Promise<Game[]> {
+  const parsed = gamesSchema.safeParse((await db.settings.get(EXTRA_KEYS[category]))?.value)
+  if (!parsed.success) return [...DEFAULT_EXTRAS[category]]
+  return parsed.data.map((g) => EXTRA_CATALOG[category].find((c) => c.id === g.id) ?? g)
+}
+
+export async function saveExtraGames(db: DailyDB, category: ExtraCategory, games: Game[]): Promise<void> {
+  await db.settings.put({ key: EXTRA_KEYS[category], value: gamesSchema.parse(games) })
 }
 
 /**
@@ -124,6 +142,7 @@ export function newGameId(name: string, games: readonly Game[]): string {
 }
 
 export const useGames = () => useLiveQuery(() => loadGames(appDb), [])
+export const useExtraGames = (category: ExtraCategory) => useLiveQuery(() => loadExtraGames(appDb, category), [category])
 export const useTopicSettings = () => useLiveQuery(() => loadTopicSettings(appDb), [])
 export const useInterests = () => useLiveQuery(() => loadInterests(appDb), [])
 export const useTodayCard = () => useLiveQuery(() => loadTodayCard(appDb), [])

@@ -1,20 +1,72 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
-import type { Game } from '../games/catalog'
+import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import { CATALOG, DEFAULT_GAMES, type Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
+import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extras'
 import { markPlayed, saveResult, sortGames, unmarkPlayed } from '../games/plays'
 import { MAX_RESULT_LENGTH } from '../games/result'
 import { streaks } from '../games/stats'
 import { useToday } from '../lib/useToday'
-import { useGames } from '../settings/settings'
+import { saveExtraGames, saveGames, useExtraGames, useGames } from '../settings/settings'
 import { GamesEditor } from '../ui/GamesEditor'
+import { TabBar } from '../ui/TabBar'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 
+const TABS = [
+  { id: 'du-jour', name: 'Du jour' },
+  { id: 'a-volonte', name: 'À volonté' },
+  { id: 'a-plusieurs', name: 'À plusieurs' },
+] as const
+
+/** Page Jeux : les jeux du jour, puis ceux sans rendez-vous quotidien, seul ou à plusieurs. */
 export function GamesPage() {
+  const [params, setParams] = useSearchParams()
+  const [editing, setEditing] = useState(false)
+  const current = TABS.find((t) => t.id === params.get('onglet'))?.id ?? 'du-jour'
+  const page = {
+    tabs: <TabBar label="Catégories de jeux" panelId="panneau-jeux" tabs={TABS} current={current} onSelect={(id) => setParams({ onglet: id }, { replace: true })} />,
+    editing,
+    onToggleEditing: () => setEditing(!editing),
+  }
+  if (current === 'a-volonte') return <ExtraGames key="free" category="free" page={page} />
+  if (current === 'a-plusieurs') return <ExtraGames key="multi" category="multi" page={page} />
+  return <DailyGames page={page} />
+}
+
+interface PageState {
+  tabs: ReactNode
+  editing: boolean
+  onToggleEditing: () => void
+}
+
+/** Titre, bouton « Modifier », onglets, puis le contenu de l'onglet. */
+function GamesLayout({ page, subtitle, children }: { page: PageState; subtitle: string; children: ReactNode }) {
+  return (
+    <>
+      <PageTitle
+        subtitle={page.editing ? 'Ta liste de jeux' : subtitle}
+        action={
+          <button type="button" className={ui.secondary} onClick={page.onToggleEditing} aria-pressed={page.editing}>
+            <Icon name={page.editing ? 'check' : 'edit'} size={18} />
+            {page.editing ? 'Terminé' : 'Modifier'}
+          </button>
+        }
+      >
+        Jeux
+      </PageTitle>
+      {page.tabs}
+      <div role="tabpanel" id="panneau-jeux">
+        {children}
+      </div>
+    </>
+  )
+}
+
+function DailyGames({ page }: { page: PageState }) {
   const today = useToday()
   const plays = useLiveQuery(() => db.plays.toArray(), [])
   const list = useGames()
-  const [editing, setEditing] = useState(false)
   if (!plays || !list) return null
 
   const todayPlays = plays.filter((p) => p.day === today)
@@ -24,20 +76,15 @@ export function GamesPage() {
   const streakOf = (id: string) => streaks(plays.filter((p) => p.gameId === id).map((p) => p.day), today).current
 
   return (
-    <>
-      <PageTitle
-        subtitle={editing ? 'Ta liste de jeux' : `${done} sur ${list.length} faits aujourd’hui`}
-        action={
-          <button type="button" className={ui.secondary} onClick={() => setEditing(!editing)} aria-pressed={editing}>
-            <Icon name={editing ? 'check' : 'edit'} size={18} />
-            {editing ? 'Terminé' : 'Modifier'}
-          </button>
-        }
-      >
-        Jeux
-      </PageTitle>
-      {editing ? (
-        <GamesEditor />
+    <GamesLayout page={page} subtitle={`${done} sur ${list.length} faits aujourd’hui`}>
+      {page.editing ? (
+        <GamesEditor
+          games={list}
+          catalog={CATALOG}
+          defaults={DEFAULT_GAMES}
+          onSave={(next) => void saveGames(db, next)}
+          note="Retirer un jeu garde son historique : il revient avec ses stats si tu le recoches."
+        />
       ) : (
         <>
           <ul className="space-y-2">
@@ -52,7 +99,53 @@ export function GamesPage() {
           </p>
         </>
       )}
-    </>
+    </GamesLayout>
+  )
+}
+
+const EXTRA_TEXTS: Record<ExtraCategory, { subtitle: string; note: string }> = {
+  free: { subtitle: 'Quand tu veux', note: 'Ces jeux s’ouvrent sur leur site. Ils ne comptent ni dans ta journée ni dans tes séries.' },
+  multi: { subtitle: 'Entre amis', note: 'Crée la partie sur le site du jeu, puis envoie son lien à tes amis. Ces jeux ne comptent ni dans ta journée ni dans tes séries.' },
+}
+
+/** Jeux « À volonté » et « À plusieurs » : de simples liens, rien n'est enregistré à l'ouverture. */
+function ExtraGames({ category, page }: { category: ExtraCategory; page: PageState }) {
+  const games = useExtraGames(category)
+  if (!games) return null
+  return (
+    <GamesLayout page={page} subtitle={EXTRA_TEXTS[category].subtitle}>
+      {page.editing ? (
+        <GamesEditor games={games} catalog={EXTRA_CATALOG[category]} defaults={DEFAULT_EXTRAS[category]} onSave={(next) => void saveExtraGames(db, category, next)} />
+      ) : (
+        <>
+          {games.length === 0 && <p className="text-sm text-muted">Aucun jeu ici : appuie sur « Modifier » pour en cocher.</p>}
+          <ul className="space-y-2">
+            {games.map((game, i) => (
+              <li key={game.id}>
+                <Card className="p-3">
+                  <a
+                    href={game.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <GameMark name={game.name} index={i} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{game.name}</span>
+                      {game.kind && <span className="block text-sm text-muted">{game.kind}</span>}
+                    </span>
+                    <span className="text-muted">
+                      <Icon name="arrow" size={18} />
+                    </span>
+                  </a>
+                </Card>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-sm text-muted">{EXTRA_TEXTS[category].note}</p>
+        </>
+      )}
+    </GamesLayout>
   )
 }
 
