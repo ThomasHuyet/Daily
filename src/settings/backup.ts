@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { syncDayList } from '../games/dayLists'
 import type { DailyDB } from '../games/db'
 import { dayOf, type Day } from '../lib/days'
-import { favoritesSchema, gamesSchema, interestsSchema, loadGames, topicSettingsSchema } from './settings'
+import { favoritesSchema, gamesSchema, interestsSchema, loadGames, todayCardSchema, topicSettingsSchema } from './settings'
 
 const playSchema = z.object({
   id: z.string().max(80),
@@ -33,14 +33,15 @@ export const backupSchema = z.object({
   topics: topicSettingsSchema.optional(),
   interests: interestsSchema.optional(),
   favorites: favoritesSchema.optional(),
+  today: todayCardSchema.optional(),
 })
 export type Backup = z.infer<typeof backupSchema>
 
 export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backup> {
-  const [plays, days, games, topics, interests, favorites] = await Promise.all([
+  const [plays, days, games, topics, interests, favorites, today] = await Promise.all([
     db.plays.toArray(),
     db.days.toArray(),
-    ...['games', 'topics', 'interests', 'favorites'].map((key) => db.settings.get(key)),
+    ...['games', 'topics', 'interests', 'favorites', 'today'].map((key) => db.settings.get(key)),
   ])
   return backupSchema.parse({
     app: 'daily',
@@ -52,6 +53,7 @@ export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backu
     topics: topics?.value,
     interests: interests?.value,
     favorites: favorites?.value,
+    today: today?.value,
   })
 }
 
@@ -82,6 +84,7 @@ export async function importBackup(db: DailyDB, backup: Backup, today: Day = day
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
+    if (backup.today) await db.settings.put({ key: 'today', value: backup.today })
     if (!backup.days) await syncDayList(db, today, (await loadGames(db)).map((g) => g.id))
   })
 }

@@ -10,6 +10,7 @@ import { markPlayed } from '../games/plays'
 import { dailys, dailysTopics } from '../home/dailys'
 import { lastDayHeadlines } from '../news/store'
 import { useEdition } from '../news/useEdition'
+import { TodayCard } from '../today/TodayCard'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 
 export function HomePage() {
@@ -27,6 +28,7 @@ export function HomePage() {
       <PageTitle subtitle={formatDayLong(dayOf())}>Daily</PageTitle>
       <div className="space-y-4">
         <DailysCard today={today} games={games} plays={plays} />
+        <TodayCard today={today} />
 
         <Card>
           <div className="flex items-center justify-between gap-4">

@@ -88,6 +88,19 @@ export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summ
   await db.settings.put({ key: 'favorites', value: favoritesSchema.parse(next) })
 }
 
+/** Carte « Aujourd'hui » de l'Accueil : ce qu'elle affiche. */
+export const todayCardSchema = z.object({ quote: z.boolean(), fact: z.boolean() })
+export type TodayCardSetting = z.infer<typeof todayCardSchema>
+
+export async function loadTodayCard(db: DailyDB): Promise<TodayCardSetting> {
+  const parsed = todayCardSchema.safeParse((await db.settings.get('today'))?.value)
+  return parsed.success ? parsed.data : { quote: true, fact: true }
+}
+
+export async function saveTodayCard(db: DailyDB, setting: TodayCardSetting): Promise<void> {
+  await db.settings.put({ key: 'today', value: todayCardSchema.parse(setting) })
+}
+
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -113,4 +126,5 @@ export function newGameId(name: string, games: readonly Game[]): string {
 export const useGames = () => useLiveQuery(() => loadGames(appDb), [])
 export const useTopicSettings = () => useLiveQuery(() => loadTopicSettings(appDb), [])
 export const useInterests = () => useLiveQuery(() => loadInterests(appDb), [])
+export const useTodayCard = () => useLiveQuery(() => loadTodayCard(appDb), [])
 export const useFavorites = () => useLiveQuery(() => loadFavorites(appDb), [])
