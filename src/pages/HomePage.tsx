@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
@@ -7,8 +8,8 @@ import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
 import { markPlayed } from '../games/plays'
-import { dailys, dailysTopics } from '../home/dailys'
-import { lastDayHeadlines } from '../news/store'
+import { dailys, openGames, openLabel } from '../home/dailys'
+import { lastDayHeadlines, topicsReadOn } from '../news/store'
 import { useEdition } from '../news/useEdition'
 import { TodayCard } from '../today/TodayCard'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
@@ -57,30 +58,33 @@ export function HomePage() {
   )
 }
 
-/** Bloc « Daily's » : où en est la journée, et la suite en un geste. */
+/** Bloc « Daily's » : les jeux du jour en un appui, et les sujets de news lus. */
 function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
-  // Prépare l'édition du jour dès l'Accueil, pour que la jauge compte les sujets (une fois par jour).
+  // Prépare l'édition du jour dès l'Accueil, pour la carte « News non lues » (une fois par jour).
   useEdition(today)
-  const headlines = useLiveQuery(() => lastDayHeadlines(db), [])
-  const topics = useTopicSettings()
-  if (!headlines || !topics) return null
+  const topicsRead = useLiveQuery(() => topicsReadOn(db, today), [today])
+  const [blocked, setBlocked] = useState(false)
+  if (topicsRead === undefined) return null
 
-  const state = dailys(games, plays, today, dailysTopics(topics, headlines))
-  const followed = topics.some((t) => t.followed)
-  const summary = [
-    `${state.gamesDone}/${state.gamesTotal} jeux`,
-    followed ? (state.topicsTotal > 0 ? `${state.topicsRead}/${state.topicsTotal} sujets lus` : 'news en chargement') : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  const percent = Math.round(state.ratio * 100)
-  const next = state.next
+  const { gamesDone, gamesTotal, remaining, ratio } = dailys(games, plays, today)
+  const done = remaining.length === 0
+  const gamesSummary = `${gamesDone}/${gamesTotal} jeux`
+  const newsSummary = topicsRead === 0 ? 'Pas encore de news lues' : `${topicsRead} sujet${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui`
+  const percent = Math.round(ratio * 100)
+
+  function openAll() {
+    const opened = openGames(remaining)
+    setBlocked(opened.length < remaining.length)
+    for (const game of opened) void markPlayed(db, game.id, today)
+  }
 
   return (
-    <Card done={next.kind === 'done'}>
+    <Card done={done}>
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-bold">Daily’s</h2>
-        <span className="text-sm font-medium text-muted">{summary}</span>
+        <span className="text-right text-sm font-medium text-muted">
+          {gamesSummary} · {newsSummary}
+        </span>
       </div>
       <div
         className="mt-3 h-3 overflow-hidden rounded-full bg-line"
@@ -88,43 +92,28 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-label="Journée faite"
-        aria-valuetext={summary}
+        aria-label="Jeux du jour faits"
+        aria-valuetext={gamesSummary}
       >
-        <span className={`block h-full rounded-full transition-[width] ${next.kind === 'done' ? 'bg-mint' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
+        <span className={`block h-full rounded-full transition-[width] ${done ? 'bg-mint' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
       </div>
 
-      {next.kind === 'game' && (
+      {done ? (
+        <DayDone today={today} games={games} plays={plays} />
+      ) : (
         <>
-          <p className="mt-3 text-sm text-fg-soft">Prochain jeu : {next.game.name}.</p>
-          {/* Même geste que sur la page Jeux : le jeu s'ouvre et passe en « fait ». */}
-          <a
-            href={next.game.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => void markPlayed(db, next.game.id, today)}
-            onAuxClick={(event) => {
-              if (event.button === 1) void markPlayed(db, next.game.id, today)
-            }}
-            className={`mt-3 w-full ${ui.primary}`}
-          >
-            Continuer : {next.game.name}
+          {/* Même règle que sur la page Jeux : un jeu ouvert passe en « fait ». */}
+          <button type="button" onClick={openAll} className={`mt-4 w-full ${ui.primary}`}>
+            {openLabel(remaining.length, gamesTotal)}
             <Icon name="arrow" size={18} />
-          </a>
+          </button>
+          {blocked && (
+            <p role="status" className="mt-3 text-sm text-fg-soft">
+              Ton navigateur a bloqué {remaining.length} jeu{remaining.length > 1 ? 'x' : ''}. Autorise les pop-ups pour Daily, ou appuie encore pour ouvrir le suivant.
+            </p>
+          )}
         </>
       )}
-      {next.kind === 'news' && (
-        <>
-          <p className="mt-3 text-sm text-fg-soft">
-            Jeux faits. Place aux news : {next.topic.name}, {next.topic.unread} titre{next.topic.unread > 1 ? 's' : ''} non lu{next.topic.unread > 1 ? 's' : ''}.
-          </p>
-          <Link to={`/news?onglet=${next.topic.id}`} className={`mt-3 w-full ${ui.primary}`}>
-            Continuer : {next.topic.name}
-            <Icon name="arrow" size={18} />
-          </Link>
-        </>
-      )}
-      {next.kind === 'done' && <DayDone today={today} games={games} plays={plays} />}
     </Card>
   )
 }
@@ -133,7 +122,7 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
 function DayDone({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
   return (
     <>
-      <p className="mt-3 font-semibold text-mint">{games.length === 0 ? 'Ajoute des jeux depuis la page Jeux pour lancer ta journée.' : 'Journée bouclée : jeux faits et news lues. À demain !'}</p>
+      <p className="mt-3 font-semibold text-mint">{games.length === 0 ? 'Ajoute des jeux depuis la page Jeux pour lancer ta journée.' : 'Journée bouclée : tous les jeux sont faits. À demain !'}</p>
       {games.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Séries par jeu">
           {games.map((game, i) => (

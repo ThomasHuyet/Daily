@@ -1,5 +1,5 @@
 import { addDays, dayOf, type Day } from '../lib/days'
-import type { DailyDB } from '../games/db'
+import type { DailyDB, StoredHeadline } from '../games/db'
 import { recentHeadlines } from './edition'
 import { newsResponseSchema, type NewsResponse } from './headline'
 
@@ -21,7 +21,7 @@ export async function needsRefresh(db: DailyDB, topic: string, today: Day): Prom
 
 /**
  * Lit les flux du sujet et enregistre les titres des dernières 24 h.
- * Un titre déjà connu garde son état « lu ».
+ * Un titre déjà connu garde son état « lu » et le jour de sa lecture.
  */
 export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date()): Promise<void> {
   const response = await fetcher(topic)
@@ -31,7 +31,7 @@ export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher 
     for (const h of headlines) {
       const id = `${topic}:${h.link}`
       const existing = await db.headlines.get(id)
-      await db.headlines.put({ ...h, id, topic, day: existing?.day ?? today, read: existing?.read ?? false })
+      await db.headlines.put({ ...h, id, topic, day: existing?.day ?? today, read: existing?.read ?? false, readDay: existing?.readDay })
     }
     await db.editions.put({ topic, day: today, fetchedAt: now.toISOString(), failed: response.failed })
   })
@@ -43,15 +43,35 @@ export async function purgeOld(db: DailyDB, today: Day): Promise<void> {
   await db.headlines.where('publishedAt').below(limit).delete()
 }
 
-/** Marque un article comme lu, dans tous les sujets où il apparaît. */
-export async function markRead(db: DailyDB, link: string): Promise<void> {
-  await db.headlines.filter((h) => h.link === link).modify({ read: true })
+/**
+ * Marque un article comme lu dans tous les sujets où il apparaît. La lecture ne compte
+ * que pour le sujet où il a été ouvert (aucun depuis les favoris).
+ */
+export async function markRead(db: DailyDB, link: string, topic: string | undefined, today: Day): Promise<void> {
+  await db.headlines
+    .filter((h) => h.link === link)
+    .modify((h) => {
+      h.read = true
+      if (h.topic === topic) h.readDay = today
+    })
 }
 
 /** « Tout marquer comme lu » sur un onglet. */
-export async function markAllRead(db: DailyDB, links: readonly string[]): Promise<void> {
-  const set = new Set(links)
-  await db.headlines.filter((h) => set.has(h.link)).modify({ read: true })
+export async function markAllRead(db: DailyDB, headlines: readonly StoredHeadline[], today: Day): Promise<void> {
+  const links = new Set(headlines.map((h) => h.link))
+  const ids = new Set(headlines.map((h) => h.id))
+  await db.headlines
+    .filter((h) => links.has(h.link))
+    .modify((h) => {
+      h.read = true
+      if (ids.has(h.id)) h.readDay = today
+    })
+}
+
+/** Nombre de sujets où au moins un article a été lu ce jour-là. */
+export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
+  const read = await db.headlines.filter((h) => h.readDay === day).toArray()
+  return new Set(read.map((h) => h.topic)).size
 }
 
 /** Titres des dernières 24 h, du plus récent au plus ancien (à appeler dans useLiveQuery). */

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type DailyDB, type StoredHeadline } from '../src/games/db'
-import { markAllRead, markRead } from '../src/news/store'
+import { markAllRead, markRead, refreshTopic, topicsReadOn } from '../src/news/store'
 import { exportBackup, importBackup } from '../src/settings/backup'
 import { loadFavorites, loadInterests, loadTopicSettings, saveInterests, saveTopicSettings, toggleFavorite } from '../src/settings/settings'
 
@@ -73,10 +73,55 @@ describe('favoris', () => {
 describe('lu / non lu', () => {
   it('marque un article lu dans tous ses sujets, et tout un onglet d’un coup', async () => {
     await db.headlines.bulkAdd([headline('tech', 1), headline('sciences', 1), headline('tech', 2), headline('tech', 3)])
-    await markRead(db, 'https://exemple.test/article-1')
+    await markRead(db, 'https://exemple.test/article-1', 'tech', '2026-12-20')
     expect((await db.headlines.filter((h) => h.read).toArray()).map((h) => h.topic).sort()).toEqual(['sciences', 'tech'])
-    await markAllRead(db, ['https://exemple.test/article-2'])
+    await markAllRead(db, [headline('tech', 2)], '2026-12-20')
     expect(await db.headlines.filter((h) => !h.read).count()).toBe(1)
+  })
+})
+
+describe('sujets lus aujourd’hui', () => {
+  const link = (n: number) => `https://exemple.test/article-${n}`
+
+  it('compte un sujet dès un article ouvert, une seule fois', async () => {
+    await db.headlines.bulkAdd([headline('tech', 1), headline('tech', 2), headline('monde', 3)])
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(0)
+    await markRead(db, link(1), 'tech', '2026-12-20')
+    await markRead(db, link(2), 'tech', '2026-12-20')
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(1)
+  })
+
+  it('un article présent dans deux sujets compte pour celui où il est ouvert', async () => {
+    await db.headlines.bulkAdd([headline('tech', 1), headline('sciences', 1)])
+    await markRead(db, link(1), 'tech', '2026-12-20')
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(1)
+  })
+
+  it('un article ouvert depuis les favoris est lu mais ne compte pas', async () => {
+    await db.headlines.add(headline('tech', 1))
+    await markRead(db, link(1), undefined, '2026-12-20')
+    expect(await db.headlines.filter((h) => h.read).count()).toBe(1)
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(0)
+  })
+
+  it('« Tout marquer comme lu » compte le sujet', async () => {
+    await db.headlines.bulkAdd([headline('tech', 1), headline('sciences', 1)])
+    await markAllRead(db, [headline('tech', 1)], '2026-12-20')
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(1)
+  })
+
+  it('repart à zéro le lendemain', async () => {
+    await db.headlines.add(headline('tech', 1))
+    await markRead(db, link(1), 'tech', '2026-12-20')
+    expect(await topicsReadOn(db, '2026-12-21')).toBe(0)
+  })
+
+  it('garde le compte quand les flux sont relus', async () => {
+    await db.headlines.add(headline('tech', 1))
+    await markRead(db, link(1), 'tech', '2026-12-20')
+    const { title, summary, publishedAt, source, lang } = headline('tech', 1)
+    await refreshTopic(db, 'tech', async () => ({ topic: 'tech', headlines: [{ title, link: link(1), summary, publishedAt, source, lang }], failed: [] }), new Date('2026-12-20T12:00:00Z'))
+    expect(await topicsReadOn(db, '2026-12-20')).toBe(1)
   })
 })
 

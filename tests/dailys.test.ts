@@ -1,63 +1,54 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Game } from '../src/games/catalog'
-import type { Play, StoredHeadline } from '../src/games/db'
-import { dailys, dailysTopics } from '../src/home/dailys'
+import type { Play } from '../src/games/db'
+import { dailys, openGames, openLabel } from '../src/home/dailys'
 
-// Jeux et titres fictifs.
+// Jeux fictifs.
 const game = (id: string): Game => ({ id, name: `Jeu ${id}`, url: `https://exemple.test/${id}`, kind: '' })
 const games = [game('a'), game('b'), game('c')]
 const today = '2026-12-20'
 const play = (gameId: string, day = today): Play => ({ id: `${day}:${gameId}`, gameId, day, openedAt: `${day}T08:00:00.000Z` })
-const headline = (topic: string, n: number, read = false): StoredHeadline => ({
-  id: `${topic}:https://exemple.test/article-${n}`,
-  topic,
-  title: `Titre fictif ${n}`,
-  link: `https://exemple.test/article-${n}`,
-  summary: '',
-  publishedAt: '2026-12-20T08:00:00.000Z',
-  source: 'Média fictif',
-  lang: 'fr',
-  day: today,
-  read,
-})
-const topics = [
-  { id: 'france', name: 'France', followed: true, keywords: [] },
-  { id: 'monde', name: 'Monde', followed: true, keywords: [] },
-  { id: 'sport', name: 'Sport', followed: false, keywords: [] },
-]
-
 describe('bloc Daily’s', () => {
-  it('Continuer ouvre le prochain jeu pas fait, dans l’ordre de la liste', () => {
-    const state = dailys(games, [play('a'), play('b', '2026-12-19')], today, [])
+  it('liste les jeux pas encore faits aujourd’hui, dans l’ordre de la liste', () => {
+    const state = dailys(games, [play('b'), play('a', '2026-12-19')], today)
     expect(state.gamesDone).toBe(1)
-    expect(state.next).toEqual({ kind: 'game', game: games[1] })
+    expect(state.remaining.map((g) => g.id)).toEqual(['a', 'c'])
+    expect(state.ratio).toBeCloseTo(1 / 3)
   })
 
-  it('puis le premier onglet de news non lu, quand tous les jeux sont faits', () => {
-    const t = dailysTopics(topics, [headline('france', 1, true), headline('monde', 2), headline('sport', 3)])
-    const state = dailys(games, games.map((g) => play(g.id)), today, t)
-    expect(state.topicsTotal).toBe(2)
-    expect(state.topicsRead).toBe(1)
-    expect(state.next).toMatchObject({ kind: 'news', topic: { id: 'monde', unread: 1 } })
-    expect(state.ratio).toBeCloseTo(4 / 5)
-  })
-
-  it('jauge pleine et fin de journée quand tout est fait', () => {
-    const t = dailysTopics(topics, [headline('france', 1, true), headline('monde', 2, true)])
-    const state = dailys(games, games.map((g) => play(g.id)), today, t)
-    expect(state.next).toEqual({ kind: 'done' })
+  it('jauge pleine quand tous les jeux sont faits', () => {
+    const state = dailys(games, games.map((g) => play(g.id)), today)
+    expect(state.remaining).toEqual([])
     expect(state.ratio).toBe(1)
   })
 
-  it('un sujet sans titre aujourd’hui ne compte pas', () => {
-    const t = dailysTopics(topics, [headline('france', 1)])
-    const state = dailys(games, [], today, t)
-    expect(state.topicsTotal).toBe(1)
-    expect(state.topicsRead).toBe(0)
+  it('jauge vide sans aucun jeu dans la liste', () => {
+    expect(dailys([], [], today).ratio).toBe(0)
   })
 
-  it('les mots-clés d’un sujet filtrent ses titres', () => {
-    const t = dailysTopics([{ id: 'france', name: 'France', followed: true, keywords: ['budget'] }], [headline('france', 1)])
-    expect(t[0]).toMatchObject({ total: 0, unread: 0 })
+  it('le bouton annonce le nombre de jeux à ouvrir', () => {
+    expect(openLabel(5, 5)).toBe('Ouvrir les 5 jeux')
+    expect(openLabel(3, 5)).toBe('Ouvrir les 3 jeux restants')
+    expect(openLabel(1, 5)).toBe('Ouvrir le dernier jeu')
+    expect(openLabel(1, 1)).toBe('Ouvrir le jeu')
+  })
+})
+
+describe('ouverture de tous les jeux', () => {
+  it('ouvre chaque jeu dans son onglet, sans lien de retour vers Daily', () => {
+    const tabs: { opener: unknown }[] = []
+    const open = vi.fn(() => {
+      const tab = { opener: 'Daily' }
+      tabs.push(tab)
+      return tab
+    })
+    expect(openGames(games, open)).toEqual(games)
+    expect(open.mock.calls).toEqual(games.map((g) => [g.url, '_blank']))
+    expect(tabs.map((t) => t.opener)).toEqual([null, null, null])
+  })
+
+  it('ne renvoie que les jeux que le navigateur a laissé ouvrir', () => {
+    const open = vi.fn().mockReturnValueOnce({ opener: null }).mockReturnValue(null)
+    expect(openGames(games, open).map((g) => g.id)).toEqual(['a'])
   })
 })
