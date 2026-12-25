@@ -9,8 +9,9 @@
  * de migration, sans jamais modifier les versions précédentes.
  */
 import { Dexie, type EntityTable } from 'dexie'
-import type { Day } from '../lib/days'
+import { dayOf, type Day } from '../lib/days'
 import type { Headline } from '../news/headline'
+import { DEFAULT_GAMES, type Game } from './catalog'
 import type { Score } from './result'
 
 /** Un jeu ouvert un jour donné. Une seule entrée par jeu et par jour. */
@@ -25,6 +26,12 @@ export interface Play {
   result?: string
   /** Score lu dans le résultat, si le format du jeu est reconnu. */
   score?: Score
+}
+
+/** Liste de jeux d'un jour : c'est elle qui dit si le jour est bouclé, pas la liste actuelle (voir games/dayLists.ts). */
+export interface DayList {
+  day: Day
+  gameIds: string[]
 }
 
 /** Un titre de news gardé 7 jours, pour la newsletter et le compte des non-lus. */
@@ -55,6 +62,7 @@ export interface SettingEntry {
 export type DailyDB = Dexie & {
   settings: EntityTable<SettingEntry, 'key'>
   plays: EntityTable<Play, 'id'>
+  days: EntityTable<DayList, 'day'>
   headlines: EntityTable<StoredHeadline, 'id'>
   editions: EntityTable<Edition, 'topic'>
 }
@@ -73,6 +81,16 @@ export function openDb(name = 'daily'): DailyDB {
   db.version(3).stores({
     settings: 'key',
   })
+  // Version 4 : ajoute la liste de jeux de chaque jour. Les anciennes listes sont inconnues :
+  // les jours passés ne sont pas repris, seul le jour de la mise à jour l'est.
+  db.version(4)
+    .stores({ days: 'day' })
+    .upgrade(async (tx) => {
+      const day = dayOf()
+      if ((await tx.table('plays').where('day').equals(day).count()) === 0) return
+      const games = ((await tx.table('settings').get('games')) as { value: Game[] } | undefined)?.value ?? DEFAULT_GAMES
+      await tx.table('days').put({ day, gameIds: games.map((g) => g.id) })
+    })
   return db
 }
 

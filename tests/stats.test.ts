@@ -50,9 +50,9 @@ describe('statistiques par jeu', () => {
 })
 
 describe('jours complets et calendrier', () => {
-  it('garde les jours où tous les jeux ont été ouverts', () => {
+  it('garde les jours où tous les jeux de la liste du jour ont été ouverts', () => {
     const plays = [play('a', '2026-12-16'), play('b', '2026-12-16'), play('a', '2026-12-17')]
-    expect([...completeDays(plays, ['a', 'b'])]).toEqual(['2026-12-16'])
+    expect([...completeDays(plays, [{ day: '2026-12-16', gameIds: ['a', 'b'] }, { day: '2026-12-17', gameIds: ['a', 'b'] }])]).toEqual(['2026-12-16'])
   })
 
   it('liste les jours du mois', () => {

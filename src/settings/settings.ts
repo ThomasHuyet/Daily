@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { z } from 'zod'
 import { DEFAULT_GAMES, type Game } from '../games/catalog'
+import { syncDayList } from '../games/dayLists'
 import { db as appDb, type DailyDB } from '../games/db'
+import { dayOf, type Day } from '../lib/days'
 import { headlineSchema, type Headline } from '../news/headline'
 import { TOPICS, type Topic } from '../news/sources'
 
@@ -27,8 +29,13 @@ export async function loadGames(db: DailyDB): Promise<Game[]> {
   return parsed.success ? parsed.data : [...DEFAULT_GAMES]
 }
 
-export async function saveGames(db: DailyDB, games: Game[]): Promise<void> {
-  await db.settings.put({ key: 'games', value: gamesSchema.parse(games) })
+/** Enregistre la liste. Elle s'applique au jour en cours s'il n'est pas bouclé, jamais aux jours passés. */
+export async function saveGames(db: DailyDB, games: Game[], today: Day = dayOf()): Promise<void> {
+  const value = gamesSchema.parse(games)
+  await db.transaction('rw', db.plays, db.days, db.settings, async () => {
+    await db.settings.put({ key: 'games', value })
+    await syncDayList(db, today, value.map((g) => g.id))
+  })
 }
 
 /**

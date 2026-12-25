@@ -1,5 +1,5 @@
 import { addDays, diffDays, type Day } from '../lib/days'
-import type { Play } from './db'
+import type { DayList, Play } from './db'
 
 export interface Streaks {
   /** Jours d'affilée jusqu'à aujourd'hui. Pas encore joué aujourd'hui : la série d'hier reste en cours. */
@@ -61,15 +61,20 @@ export function gameStats(plays: readonly Play[], gameId: string, today: Day): G
   return stats
 }
 
-/** Jours où tous les jeux de la liste ont été ouverts. */
-export function completeDays(plays: readonly Play[], gameIds: readonly string[]): Set<Day> {
+/** Vrai si tous les jeux de la liste ont été ouverts. Une liste vide ne boucle jamais un jour. */
+export function isDayComplete(gameIds: readonly string[], played: ReadonlySet<string>): boolean {
+  return gameIds.length > 0 && gameIds.every((id) => played.has(id))
+}
+
+/** Jours bouclés : tous les jeux de la liste de ce jour-là ont été ouverts. */
+export function completeDays(plays: readonly Play[], dayLists: readonly DayList[]): Set<Day> {
   const byDay = new Map<Day, Set<string>>()
   for (const play of plays) {
     const set = byDay.get(play.day) ?? new Set()
     set.add(play.gameId)
     byDay.set(play.day, set)
   }
-  return new Set([...byDay].filter(([, ids]) => gameIds.every((id) => ids.has(id))).map(([day]) => day))
+  return new Set(dayLists.filter(({ day, gameIds }) => isDayComplete(gameIds, byDay.get(day) ?? new Set())).map(({ day }) => day))
 }
 
 /** Les jours du mois de `day`, du 1er au dernier. */
