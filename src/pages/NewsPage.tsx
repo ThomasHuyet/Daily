@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { db, type StoredHeadline } from '../games/db'
 import { useToday } from '../lib/useToday'
@@ -18,6 +18,7 @@ import {
   type Favorite,
 } from '../settings/settings'
 import { Card, Icon, PageTitle, ui } from '../ui/components'
+import { TabBar, type Tab } from '../ui/TabBar'
 import { TopicsEditor } from '../ui/TopicsEditor'
 
 const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -25,12 +26,6 @@ const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }
 
 const INTERESTS = 'interets'
 const FAVORITES = 'favoris'
-
-interface Tab {
-  id: string
-  name: string
-  unread: number
-}
 
 /** Page News (spec V2) : un onglet par sujet suivi, puis « Mes intérêts » et « Favoris ». */
 export function NewsPage() {
@@ -98,7 +93,7 @@ export function NewsPage() {
       <PageTitle subtitle="Les titres des dernières 24 h" action={manage}>
         News
       </PageTitle>
-      <TabBar tabs={tabs} current={current?.id} onSelect={select} />
+      <TabBar label="Sujets" panelId="panneau-news" tabs={tabs} current={current?.id} onSelect={select} />
       <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
         <button type="button" onClick={() => void refresh()} disabled={status === 'loading'} className={`inline-flex items-center gap-1 ${ui.link}`}>
           <Icon name="refresh" size={16} />
@@ -120,39 +115,6 @@ export function NewsPage() {
 function uniqueByLink(headlines: StoredHeadline[]): StoredHeadline[] {
   const seen = new Set<string>()
   return headlines.filter((h) => !seen.has(h.link) && seen.add(h.link))
-}
-
-function TabBar({ tabs, current, onSelect }: { tabs: Tab[]; current?: string; onSelect: (id: string) => void }) {
-  const bar = useRef<HTMLDivElement>(null)
-  // L'onglet ouvert reste visible dans la barre, même s'il est loin à droite.
-  useEffect(() => {
-    const active = bar.current?.querySelector<HTMLElement>('[aria-selected="true"]')
-    const container = bar.current
-    if (active && container) container.scrollTo({ left: active.offsetLeft - container.clientWidth / 2 + active.clientWidth / 2, behavior: 'smooth' })
-  }, [current])
-  return (
-    <div ref={bar} role="tablist" aria-label="Sujets" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-      {tabs.map((tab) => {
-        const active = tab.id === current
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            aria-controls="panneau-news"
-            onClick={() => onSelect(tab.id)}
-            className={`relative min-h-10 shrink-0 rounded-full px-4 text-sm font-bold ${active ? 'bg-accent text-on-accent' : 'bg-surface-2 text-fg hover:bg-line'}`}
-          >
-            {tab.name}
-            {tab.unread > 0 && (
-              <span className={`ml-2 inline-block size-2 rounded-full align-middle ${active ? 'bg-on-accent' : 'bg-mint'}`} aria-label={`${tab.unread} non lus`} />
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
 }
 
 /** Sur téléphone, glisser le doigt vers la gauche ou la droite change d'onglet. */

@@ -30,6 +30,8 @@ export const backupSchema = z.object({
   plays: z.array(playSchema).max(50_000),
   days: z.array(dayListSchema).max(50_000).optional(),
   games: gamesSchema.optional(),
+  freeGames: gamesSchema.optional(),
+  multiGames: gamesSchema.optional(),
   topics: topicSettingsSchema.optional(),
   interests: interestsSchema.optional(),
   favorites: favoritesSchema.optional(),
@@ -38,10 +40,10 @@ export const backupSchema = z.object({
 export type Backup = z.infer<typeof backupSchema>
 
 export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backup> {
-  const [plays, days, games, topics, interests, favorites, today] = await Promise.all([
+  const [plays, days, games, freeGames, multiGames, topics, interests, favorites, today] = await Promise.all([
     db.plays.toArray(),
     db.days.toArray(),
-    ...['games', 'topics', 'interests', 'favorites', 'today'].map((key) => db.settings.get(key)),
+    ...['games', 'freeGames', 'multiGames', 'topics', 'interests', 'favorites', 'today'].map((key) => db.settings.get(key)),
   ])
   return backupSchema.parse({
     app: 'daily',
@@ -50,6 +52,8 @@ export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backu
     plays,
     days,
     games: games?.value,
+    freeGames: freeGames?.value,
+    multiGames: multiGames?.value,
     topics: topics?.value,
     interests: interests?.value,
     favorites: favorites?.value,
@@ -81,6 +85,8 @@ export async function importBackup(db: DailyDB, backup: Backup, today: Day = day
     if (backup.days) await db.days.bulkPut(backup.days)
     await db.settings.clear()
     if (backup.games) await db.settings.put({ key: 'games', value: backup.games })
+    if (backup.freeGames) await db.settings.put({ key: 'freeGames', value: backup.freeGames })
+    if (backup.multiGames) await db.settings.put({ key: 'multiGames', value: backup.multiGames })
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
