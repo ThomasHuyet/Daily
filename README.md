@@ -46,7 +46,7 @@ src/pages/       écrans : Accueil, Jeux, News, Réglages
 src/games/       jeux : liste par défaut, base locale (Dexie), jeux joués, liste de jeux de chaque jour, résultats collés, statistiques
 src/news/        news : sujets et flux autorisés, lecture RSS/Atom, édition du jour, stockage
 api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
-src/today/       carte « Aujourd’hui » : citations et faits sourcés, choix selon la date
+src/today/       carte « Aujourd’hui » : citations et faits utiles sourcés, choix selon la date
 src/settings/    réglages (jeux, sujets, mots-clés) et sauvegarde JSON
 src/ui/          composants communs
 src/lib/useToday.ts  jour courant, mis à jour à minuit
