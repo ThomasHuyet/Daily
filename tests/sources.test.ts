@@ -14,8 +14,8 @@ describe('sources des news', () => {
     }
   })
 
-  it('donne au moins un flux à chaque sujet sauf Sport, sans source réutilisable à ce jour, et seulement à des sujets connus', () => {
-    for (const topic of TOPICS.filter((t) => t.id !== AI_TOPIC && t.id !== 'sport')) expect(feedsOf(topic.id).length).toBeGreaterThan(0)
+  it('donne au moins un flux à chaque sujet, et seulement à des sujets connus', () => {
+    for (const topic of TOPICS.filter((t) => t.id !== AI_TOPIC)) expect(feedsOf(topic.id).length).toBeGreaterThan(0)
     const ids = TOPICS.map((t) => t.id)
     for (const feed of FEEDS) expect(ids).toContain(feed.topic)
   })
@@ -29,7 +29,7 @@ describe('sources des news', () => {
   it('sait quels thèmes les sources choisies alimentent', () => {
     expect(isCovered('ecologie', DEFAULT_SOURCES)).toBe(true)
     expect(isCovered('politique-internationale', DEFAULT_SOURCES)).toBe(true)
-    expect(isCovered('sport', DEFAULT_SOURCES)).toBe(false)
+    expect(isCovered('sport', ['Basta!'])).toBe(false)
   })
 
   it("n'a pas de flux en double", () => {

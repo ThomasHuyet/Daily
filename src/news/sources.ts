@@ -101,12 +101,14 @@ const CONVERSATION_SECTIONS: readonly [section: string, topic: string][] = [
   ['histoire', 'culture'],
 ]
 
-/** Étiquettes de The Conversation reprises en plus des sections, pour la politique et la tech. */
+/** Étiquettes de The Conversation reprises en plus des sections, pour la politique, la tech et le sport. */
 const CONVERSATION_TAGS: readonly [tag: string, topic: string][] = [
   ['union-europeenne-ue-20281', 'politique-internationale'],
   ['politique-21233', 'politique-france'],
   ['numerique-20824', 'tech'],
   ['reseaux-sociaux-20567', 'tech'],
+  ['sport-20624', 'sport'],
+  ['football-20898', 'sport'],
 ]
 
 /** Appels aux dons et lettres d'info (« QSPTAG ») de La Quadrature du Net : ce ne sont pas des articles. */
