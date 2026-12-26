@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
 import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../games/stats'
+import { GUESS_GAME, guessPlays } from '../guess/puzzle'
+import { foundGames } from '../guess/store'
 import { formatDayLong, dayOf, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { ORDER_GAME, orderPlays } from '../order/levels'
@@ -56,7 +58,8 @@ export function MePage() {
             Tes jeux
           </h2>
           {games.length === 0 && <p className="px-1 text-muted">Ajoute des jeux depuis la page Jeux pour voir tes statistiques.</p>}
-          <OrderStatsCard plays={plays} today={today} />
+          <HouseStatsCard game={ORDER_GAME} index={3} plays={orderPlays(plays)} today={today} wins={{ label: 'Sans faute', value: perfectGames(plays) }} />
+          <HouseStatsCard game={GUESS_GAME} index={2} plays={guessPlays(plays)} today={today} wins={{ label: 'Trouvés', value: foundGames(plays) }} />
           {games.map((game, i) => (
             <GameStatsCard key={game.id} game={game} index={i} stats={gameStats(plays, game.id, today)} />
           ))}
@@ -155,20 +158,20 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
   )
 }
 
-/** Jeu maison : montré dès la première partie. */
-function OrderStatsCard({ plays, today }: { plays: readonly Play[]; today: Day }) {
-  const stats = gameStats(orderPlays(plays), ORDER_GAME.id, today)
+/** Jeu maison : montré dès la première partie. `plays` : ses parties, tous niveaux confondus. */
+function HouseStatsCard({ game, index, plays, today, wins }: { game: { id: string; name: string }; index: number; plays: readonly Play[]; today: Day; wins: { label: string; value: number } }) {
+  const stats = gameStats(plays, game.id, today)
   if (stats.daysPlayed === 0) return null
   return (
     <Card>
       <div className="flex items-center gap-3">
-        <GameMark name={ORDER_GAME.name} index={3} />
-        <h3 className="flex-1 font-bold">{ORDER_GAME.name}</h3>
-        <Streak days={stats.streaks.current} label={`Série de ${ORDER_GAME.name}`} />
+        <GameMark name={game.name} index={index} />
+        <h3 className="flex-1 font-bold">{game.name}</h3>
+        <Streak days={stats.streaks.current} label={`Série de ${game.name}`} />
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
         <Stat label="Jours joués" value={stats.daysPlayed} />
-        <Stat label="Sans faute" value={perfectGames(plays)} />
+        <Stat label={wins.label} value={wins.value} />
         <Stat label="Meilleure série" value={stats.streaks.best} unit="j" />
       </div>
     </Card>

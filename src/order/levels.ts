@@ -21,8 +21,8 @@ export const levelOf = (gameId: string): Level | undefined => LEVELS.find((l) =>
 /** Les parties du jeu, tous niveaux confondus, rangées sous son seul identifiant : un niveau suffit pour la série. */
 export const orderPlays = (plays: readonly Play[]): Play[] => plays.flatMap((p) => (levelOf(p.gameId) ? [{ ...p, gameId: ORDER_GAME.id }] : []))
 
-/** Au-delà, cinq lignes ne tiennent plus sur un téléphone. */
-const MAX_TEXT = 200
+/** Au-delà, quatre ou cinq textes ne tiennent plus sur un téléphone. */
+export const MAX_TEXT = 200
 /** Écarts visés au niveau moyen, du meilleur au pire : le plus grand possible ce jour-là est retenu. */
 const FAR_GAPS = [60, 50, 40, 30, 20]
 /** Niveau difficile : au moins deux ans entre deux événements, au plus cinquante entre le premier et le dernier. */
@@ -55,11 +55,11 @@ function farEvents(events: readonly HistoricEvent[]): HistoricEvent[] | null {
   return null
 }
 
-/** Niveau difficile : cinq événements d'une même période de cinquante ans, qui change d'un jour à l'autre. */
-function closeEvents(events: readonly HistoricEvent[], day: Day): HistoricEvent[] | null {
+/** `count` événements d'une même période de cinquante ans, qui change d'un jour à l'autre (niveau difficile, et deuxième jeu). */
+export function closeEvents(events: readonly HistoricEvent[], count: number, day: Day): HistoricEvent[] | null {
   const starts = [...new Set(events.map((e) => e.year))].sort((a, b) => a - b)
   const groups = starts.flatMap((start) => {
-    const found = spaced(events.filter((e) => e.year >= start && e.year <= start + CLOSE_SPAN), 5, CLOSE_GAP)
+    const found = spaced(events.filter((e) => e.year >= start && e.year <= start + CLOSE_SPAN), count, CLOSE_GAP)
     return found ? [found] : []
   })
   return groups[Math.abs(diffDays('2026-12-01', day)) * 13 % groups.length] ?? null
@@ -73,5 +73,5 @@ export function levelEvents(events: readonly HistoricEvent[], day: Day): Record<
   const card = pickEvents(events)
   const others = events.filter((e) => !card.includes(e) && e.text.length <= MAX_TEXT)
   const moyen = farEvents(others)
-  return { moyen, difficile: closeEvents(others.filter((e) => !moyen?.includes(e)), day) }
+  return { moyen, difficile: closeEvents(others.filter((e) => !moyen?.includes(e)), 5, day) }
 }
