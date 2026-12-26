@@ -47,7 +47,7 @@ function GamesLayout({ page, subtitle, children }: { page: PageState; subtitle: 
       <PageTitle
         subtitle={page.editing ? 'Ta liste de jeux' : subtitle}
         action={
-          <button type="button" className={ui.secondary} onClick={page.onToggleEditing} aria-pressed={page.editing}>
+          <button type="button" className={ui.onPage} onClick={page.onToggleEditing} aria-pressed={page.editing}>
             <Icon name={page.editing ? 'check' : 'edit'} size={18} />
             {page.editing ? 'Terminé' : 'Modifier'}
           </button>

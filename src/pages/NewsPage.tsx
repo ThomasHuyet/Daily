@@ -41,7 +41,7 @@ export function NewsPage() {
   const [params, setParams] = useSearchParams()
 
   const manage = (
-    <button type="button" className={ui.secondary} onClick={() => setManaging(!managing)} aria-pressed={managing}>
+    <button type="button" className={ui.onPage} onClick={() => setManaging(!managing)} aria-pressed={managing}>
       <Icon name={managing ? 'check' : 'edit'} size={18} />
       {managing ? 'Terminé' : 'Gérer'}
     </button>

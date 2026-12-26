@@ -50,12 +50,12 @@ function TodayCardSettings() {
   if (!shown) return null
   return (
     <Card>
-      <h2 className="mb-1 font-bold">Carte « Aujourd’hui »</h2>
-      <p className="mb-2 text-sm text-muted">Ce qui s’affiche chaque jour sur l’Accueil.</p>
+      <h2 className="mb-1 font-bold">Cartes du jour</h2>
+      <p className="mb-2 text-sm text-muted">Ce qui s’affiche chaque jour sur la page Aujourd’hui.</p>
       {(
         [
           ['quote', 'Citation du jour'],
-          ['fact', 'Fait utile du jour'],
+          ['fact', 'Geste utile du jour'],
         ] as const
       ).map(([key, label]) => (
         <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">

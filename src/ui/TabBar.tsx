@@ -37,7 +37,7 @@ export function TabBar({ label, panelId, tabs, current, onSelect }: TabBarProps)
             aria-selected={active}
             aria-controls={panelId}
             onClick={() => onSelect(tab.id)}
-            className={`relative min-h-10 shrink-0 rounded-full px-4 text-sm font-bold ${active ? 'bg-accent text-on-accent' : 'bg-surface-2 text-fg hover:bg-line'}`}
+            className={`relative min-h-11 shrink-0 rounded-2xl px-4 font-semibold ${active ? 'bg-accent text-on-accent' : 'bg-surface text-fg hover:bg-surface-2'}`}
           >
             {tab.name}
             {tab.unread !== undefined && tab.unread > 0 && (
