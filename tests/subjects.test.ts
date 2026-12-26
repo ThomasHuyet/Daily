@@ -8,8 +8,9 @@ import { isName, parseReference } from '../src/news/reference'
 import { DEFAULT_SOURCES, EARLIER_SOURCES } from '../src/news/sources'
 import { groupSubjects, isAbout, isOneSided, nameToExplain, otherView, pickCards, subjectOf } from '../src/news/subjects'
 import { loadInterestSubjects, loadSubjects } from '../src/news/useSubjects'
+import { markRead, topicsReadOn } from '../src/news/store'
 import { exportBackup, importBackup } from '../src/settings/backup'
-import { loadSources, saveInterests, saveSources } from '../src/settings/settings'
+import { loadSources, saveInterests, saveSources, saveTopicSettings } from '../src/settings/settings'
 import { articlesTitle, countAndDates, countAndMedias, coverage, presentation } from '../src/subjects/text'
 
 // Titres et noms fictifs.
@@ -171,6 +172,21 @@ describe('choix des sources', () => {
     expect(await loadSources(db)).not.toContain('Le Monde')
     expect([await db.plays.count(), await db.editions.count()]).toEqual([1, 0])
     expect((await db.settings.get('interests'))?.value).toEqual(['Mars'])
+    db.close()
+  })
+
+  it('range dans le thème IA les articles de tous les thèmes, ou les laisse à leur place s’il n’est pas suivi', async () => {
+    const name = `test-${Math.random()}`
+    names.push(name)
+    const db = openDb(name)
+    const now = new Date('2026-12-21T12:00:00Z')
+    const school = news('L’IA à l’école', '20')
+    await db.headlines.bulkPut([school, { ...school, id: `culture:${school.link}`, topic: 'culture' }, news('Un vote', '20')])
+    expect((await loadSubjects(db, 7, now)).map((s) => [s.lead.title, ...s.topics]).sort()).toEqual([['L’IA à l’école', 'ia'], ['Un vote', 'france']])
+    await markRead(db, school.link, 'ia', '2026-12-21')
+    expect(await topicsReadOn(db, '2026-12-21')).toBe(1)
+    await saveTopicSettings(db, [{ id: 'ia', followed: false, keywords: [] }])
+    expect((await loadSubjects(db, 7, now)).find((s) => s.lead.title === 'L’IA à l’école')?.topics.sort()).toEqual(['culture', 'france'])
     db.close()
   })
 

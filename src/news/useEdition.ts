@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { db, type DailyDB } from '../games/db'
 import type { Day } from '../lib/days'
 import { loadSources, loadTopicSettings } from '../settings/settings'
-import { isCovered } from './sources'
+import { AI_TOPIC, isCovered } from './sources'
 import { needsRefresh, purgeOld, refreshTopic } from './store'
 
 export type EditionStatus = 'idle' | 'loading' | 'error'
@@ -12,8 +12,11 @@ export async function loadEdition(db: DailyDB, today: Day, force = false): Promi
   await purgeOld(db, today)
   const topics = []
   const sources = await loadSources(db)
-  const followed = (await loadTopicSettings(db)).filter((t) => t.followed && isCovered(t.id, sources))
-  for (const t of followed) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
+  const settings = await loadTopicSettings(db)
+  // Le thème IA n'a pas de flux : s'il est suivi, on lit ceux de tous les thèmes.
+  const all = settings.some((t) => t.id === AI_TOPIC && t.followed)
+  const read = settings.filter((t) => t.id !== AI_TOPIC && (all || t.followed) && isCovered(t.id, sources))
+  for (const t of read) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
   const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
   return results.every((r) => r.status === 'fulfilled')
 }
