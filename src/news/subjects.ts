@@ -35,6 +35,7 @@ const COMMON = new Set(
     'maire mais marche mesure mettre mieux milliard million mois moins mondial mondiale mort mourir nombre notre nous nouveau nouvel nouvelle parce parfois parler parti partie pays pendant penser perdu permet personne petit petite peut peuvent peur place plan plus plusieurs plutot politique possible pour pourquoi pourrait pousse pouvoir premier premiere prend presque prix probleme processu projet public publique ' +
     'quand quatre quel quelle question quiz raison raconte racontent rapport recherche record reduire reforme reseau ressource reste restent retour risque role sans sante science secteur selon semaine sens serait serie service seul seulement siecle situation social sociale sociau societe solution sommes sont sous souvent strategie strategique suite sujet systeme ' +
     'tant temps terre tester toujours tour tous tout toute travail travers trois trop trouve vers vert veut victime video vie ville vingt vivre voici vote votre vous vrai vraiment ' +
+    'campagne candidat candidate deputee depute declare estime annonce affirme demande denonce accuse appelle assure explique propose revele reagit reagissent refuse soupconne condamne village habitant noel reveillon ' +
     'direct entretien podcast tribune replay lundi mardi mercredi jeudi vendredi samedi dimanche janvier fevrier mars avril juin juillet aout septembre octobre novembre decembre noel ' +
     'with from that this have will after over says about what when more their they into your been than'
   )
@@ -49,6 +50,19 @@ const COMMON_NAMES = new Set(
     'assemblee conseil cour elysee gouvernement ministere ministre nationale parlement police president presidentielle republique senat election elections candidat ' +
     'amazon apple facebook google instagram microsoft netflix openai chatgpt tiktok youtube ' +
     'alain anne charle claire david donald emmanuel francois jean julie laurent louis marc marie marine martin michel nicola patrick paul philippe pierre saint sainte sophie thomas vladimir'
+  )
+    .split(' ')
+    .map(singular),
+)
+
+/**
+ * Régions, départements et grandes villes : deux faits divers en Moselle n'ont aucun lien. Un lieu
+ * ne suffit donc jamais ; il peut seulement compléter un autre mot en commun.
+ */
+const PLACES = new Set(
+  (
+    'aisne allier alpes alsace anjou aquitaine ardeche ardenne ariege armor artois atlantique aube aude auvergne aveyron basque beauce belfort bordeaux bouches bourgogne bretagne brest caen cannes calai caledonie cantal champagne charente cher comtois comte correze corse cotentin creuse denis dijon dordogne doubs drome dunkerque essonne eure finistere garonne gascogne gers gironde grenoble guadeloupe guyane havre herault indre isere jura landes languedoc lille limoges limousin loire loiret lorraine lot lozere lyon maine manche marne marseille martinique mayenne mayotte metz meurthe meuse monaco montpellier morbihan moselle mulhouse nancy nantes nice nievre nime normandie occitanie oise orleans orne perigord picardie poitou polynesie provence pyrenees reims renne reunion rhin rhone rouen roussillon sarthe savoie seine somme strasbourg tarn toulon toulouse touraine tours var vaucluse vendee vienne villejuif vosges yonne yvelines ' +
+    'chicago new york londres madrid rome geneve bruxelles jerusalem californie texas floride'
   )
     .split(' ')
     .map(singular),
@@ -75,16 +89,21 @@ export type Title = ReturnType<typeof titleWords>
 /** Nombre de mots marquants en commun. */
 export const sharedWords = (a: Title, b: Title) => [...a.words].filter((w) => b.words.has(w)).length
 
-/** Vrai si les deux titres citent le même nom propre peu courant, ou partagent deux mots marquants. */
+/** Vrai si les deux titres citent le même nom propre peu courant, ou partagent deux mots marquants (dont un lieu au plus). */
 export function sameStory(a: Title, b: Title): boolean {
   let shared = 0
+  let place = 0
   for (const w of a.words) {
     if (!b.words.has(w)) continue
+    if (PLACES.has(w)) {
+      place = 1
+      continue
+    }
     // Nom propre sûr dans l'un des titres, à majuscule dans l'autre (il peut l'ouvrir).
     if ((a.names.has(w) && b.capitals.has(w)) || (b.names.has(w) && a.capitals.has(w))) return true
-    if (++shared === 2) return true
+    shared++
   }
-  return false
+  return shared + place >= 2 && shared > 0
 }
 
 /**

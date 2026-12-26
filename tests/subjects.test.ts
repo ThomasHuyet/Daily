@@ -35,6 +35,11 @@ describe('regroupement par sujet', () => {
     expect(groups([news('Une enquête au XIXᵉ siècle'), news('Des ouvriers au XIXᵉ siècle')])).toEqual([1, 1])
   })
 
+  it('ne rapproche pas deux faits divers du même département, sauf s’ils ont autre chose en commun', () => {
+    expect(groups([news('Une battue en Meurthe-et-Moselle'), news('Un braquage en Meurthe-et-Moselle')])).toEqual([1, 1])
+    expect(groups([news('Marées : deux noyés dans le Morbihan'), news('Dans le Morbihan, le spectacle des marées')])).toEqual([2])
+  })
+
   it('n’enchaîne pas : A lié à B et B lié à C ne mettent pas A avec C', () => {
     const list = [news('Tempête sur Plouvran', '20'), news('Plouvran et Kerbel réunis', '21'), news('Le port de Kerbel', '22')]
     expect(groups(list)).toEqual([3])
