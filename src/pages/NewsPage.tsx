@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { db, type StoredHeadline } from '../games/db'
+import { dayOf } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { EDITION_SIZE } from '../news/edition'
 import type { Headline } from '../news/headline'
@@ -154,7 +155,7 @@ function HeadlineList({ headlines, favoriteLinks, empty }: { headlines: StoredHe
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((h) => (
-            <HeadlineItem key={h.id} headline={h} read={h.read} favorite={favoriteLinks.has(h.link)} meta={`${h.source} · ${time.format(new Date(h.publishedAt))} · ${h.lang.toUpperCase()}`} summary={h.summary} />
+            <HeadlineItem key={h.id} headline={h} read={h.read} favorite={favoriteLinks.has(h.link)} topic={h.topic} meta={`${h.source} · ${time.format(new Date(h.publishedAt))} · ${h.lang.toUpperCase()}`} summary={h.summary} />
           ))}
         </ul>
       )}
@@ -165,7 +166,7 @@ function HeadlineList({ headlines, favoriteLinks, empty }: { headlines: StoredHe
           </button>
         )}
         {unread.length > 0 && (
-          <button type="button" onClick={() => void markAllRead(db, unread.map((h) => h.link))} className={ui.link}>
+          <button type="button" onClick={() => void markAllRead(db, unread, dayOf())} className={ui.link}>
             Tout marquer comme lu
           </button>
         )}
@@ -174,14 +175,14 @@ function HeadlineList({ headlines, favoriteLinks, empty }: { headlines: StoredHe
   )
 }
 
-function HeadlineItem({ headline, read, favorite, meta, summary }: { headline: Headline | Favorite; read: boolean; favorite: boolean; meta: string; summary?: string }) {
+function HeadlineItem({ headline, read, favorite, topic, meta, summary }: { headline: Headline | Favorite; read: boolean; favorite: boolean; topic?: string; meta: string; summary?: string }) {
   return (
     <li className="flex items-start gap-2 py-2">
       <a
         href={headline.link}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => void markRead(db, headline.link)}
+        onClick={() => void markRead(db, headline.link, topic, dayOf())}
         className={`block min-w-0 flex-1 rounded-lg hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${read ? 'opacity-60' : ''}`}
       >
         <span className="font-semibold">{headline.title}</span>
