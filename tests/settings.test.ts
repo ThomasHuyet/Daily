@@ -31,7 +31,7 @@ describe('liste des jeux', () => {
 
   it('donne un identifiant unique, retrouvé si on rajoute un jeu du même nom', () => {
     expect(newGameId('DailyGeo', [])).toBe('dailygeo')
-    expect(newGameId('Wordle', DEFAULT_GAMES)).toBe('wordle-2')
+    expect(newGameId('Wordle', DEFAULT_GAMES.map((g) => g.id))).toBe('wordle-2')
     expect(newGameId('Énigme du jour !', [])).toBe('enigme-du-jour')
   })
 })

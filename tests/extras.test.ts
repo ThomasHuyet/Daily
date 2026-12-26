@@ -26,9 +26,9 @@ describe('catalogue des jeux non quotidiens', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  it('affiche au départ les jeux demandés par Thomas', async () => {
+  it('affiche au départ quatre jeux par catégorie', async () => {
     expect((await loadExtraGames(db, 'free')).map((g) => g.id)).toEqual(['mots-croises', 'sudoku', 'scrabble', 'mahjong'])
-    expect((await loadExtraGames(db, 'multi')).map((g) => g.id)).toEqual(['limite-limite', 'gartic-phone', 'geoguessr', 'jklm'])
+    expect((await loadExtraGames(db, 'multi')).map((g) => g.id)).toEqual(['limite-limite', 'gartic-phone', 'worldguessr', 'jklm'])
   })
 })
 

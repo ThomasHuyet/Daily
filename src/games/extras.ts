@@ -10,10 +10,10 @@ import type { Game } from './catalog'
 export const EXTRA_CATEGORIES = ['free', 'multi'] as const
 export type ExtraCategory = (typeof EXTRA_CATEGORIES)[number]
 
-/** Pages des sites lues le 25/12/2026. Les 4 premiers de chaque liste sont affichés au départ. */
+/** Seulement des jeux gratuits, sans compte obligatoire (pages lues les 25 et 26/12/2026). Les 4 premiers de chaque liste sont affichés au départ. */
 export const EXTRA_CATALOG: Record<ExtraCategory, readonly Game[]> = {
   free: [
-    { id: 'mots-croises', name: 'Mots croisés', kind: 'Grilles de force 1 à 4', url: 'https://mots-croises-gratuits.fr/grilles' },
+    { id: 'mots-croises', name: 'Mots croisés', kind: 'Une grille au choix par jour', url: 'https://mots-croises-gratuits.fr/grilles' },
     { id: 'sudoku', name: 'Sudoku', kind: 'Six niveaux', url: 'https://sudoku.com/fr' },
     { id: 'scrabble', name: 'Scrabble', kind: 'Site officiel, contre l’ordinateur', url: 'https://playscrabble.com/' },
     { id: 'mahjong', name: 'Mahjong', kind: 'Solitaire, par paires', url: 'https://foony.com/fr/games/mahjong-solitaire' },
@@ -25,11 +25,10 @@ export const EXTRA_CATALOG: Record<ExtraCategory, readonly Game[]> = {
   multi: [
     { id: 'limite-limite', name: 'Limite Limite', kind: 'Humour noir, pour adultes', url: 'https://limitelimiteenligne.com/' },
     { id: 'gartic-phone', name: 'Gartic Phone', kind: 'Téléphone arabe en dessins', url: 'https://garticphone.com/fr' },
-    { id: 'geoguessr', name: 'GeoGuessr', kind: 'Lieu à deviner, en partie payant', url: 'https://www.geoguessr.com/' },
+    { id: 'worldguessr', name: 'WorldGuessr', kind: 'Lieu à deviner, gratuit et sans compte', url: 'https://worldguessr.com/' },
     { id: 'jklm', name: 'JKLM.FUN', kind: 'BombParty, PopSauce : mots et quiz', url: 'https://jklm.fun/' },
     { id: 'skribbl', name: 'skribbl.io', kind: 'Dessin à deviner', url: 'https://skribbl.io/' },
     { id: 'petit-bac', name: 'Petit Bac', kind: 'Un mot par catégorie', url: 'https://petit-bac.fr/' },
-    { id: 'board-game-arena', name: 'Board Game Arena', kind: 'Jeux de société, avec un compte', url: 'https://fr.boardgamearena.com/' },
   ],
 }
 

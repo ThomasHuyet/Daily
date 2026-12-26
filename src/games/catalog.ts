@@ -19,7 +19,8 @@ export const DEFAULT_GAMES: readonly Game[] = [
 ]
 
 /**
- * Catalogue à cocher sur la page Jeux. Liens officiels ouverts et vérifiés le 17/12/2026.
+ * Catalogue à cocher sur la page Jeux : seulement des jeux jouables gratuitement, sans compte obligatoire.
+ * Liens officiels vérifiés le 17/12/2026, conditions d'accès revues le 26/12/2026.
  * Les 5 premiers sont les jeux par défaut.
  */
 export const CATALOG: readonly Game[] = [
@@ -30,7 +31,7 @@ export const CATALOG: readonly Game[] = [
   { id: 'contexto', name: 'Contexto', kind: 'Mot par le sens', url: 'https://contexto.me/' },
   { id: 'connections', name: 'Connections', kind: 'Groupes de 4 mots (EN)', url: 'https://www.nytimes.com/games/connections' },
   { id: 'strands', name: 'Strands', kind: 'Mots cachés à thème (EN)', url: 'https://www.nytimes.com/games/strands' },
-  { id: 'mini', name: 'The Mini', kind: 'Mini mots croisés (EN)', url: 'https://www.nytimes.com/crosswords/game/mini' },
+  { id: 'mots-croises-du-jour', name: 'Mots croisés du jour', kind: 'Une grille par jour (FR)', url: 'https://mots-croises-gratuits.fr/' },
   { id: 'worldle', name: 'Worldle', kind: 'Pays par sa forme', url: 'https://worldle.teuteuf.fr/' },
   { id: 'globle', name: 'Globle', kind: 'Pays par proximité', url: 'https://globle-game.com/' },
   { id: 'tradle', name: 'Tradle', kind: 'Pays par ses exportations', url: 'https://oec.world/en/games/tradle' },
