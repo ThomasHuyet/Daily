@@ -6,11 +6,11 @@ import { openDb, type StoredHeadline } from '../src/games/db'
 import { parseFeed } from '../src/news/parse'
 import { isName, parseReference } from '../src/news/reference'
 import { DEFAULT_SOURCES, EARLIER_SOURCES } from '../src/news/sources'
-import { groupSubjects, isAbout, isOneSided, nameToExplain, subjectOf } from '../src/news/subjects'
-import { loadSubjects } from '../src/news/useSubjects'
+import { groupSubjects, isAbout, isOneSided, nameToExplain, otherView, pickCards, subjectOf } from '../src/news/subjects'
+import { loadInterestSubjects, loadSubjects } from '../src/news/useSubjects'
 import { exportBackup, importBackup } from '../src/settings/backup'
-import { loadSources, saveSources } from '../src/settings/settings'
-import { articlesTitle, countAndDates, countAndMedias } from '../src/subjects/text'
+import { loadSources, saveInterests, saveSources } from '../src/settings/settings'
+import { articlesTitle, countAndDates, countAndMedias, coverage, presentation } from '../src/subjects/text'
 
 // Titres et noms fictifs.
 const news = (title: string, day = '20', extra: Partial<StoredHeadline> = {}): StoredHeadline => {
@@ -189,4 +189,50 @@ describe('choix des sources', () => {
 it('ne garde que l’introduction quand le flux ajoute des liens derrière', () => {
   const xml = '<rss><channel><item><title>T</title><link>https://exemple.test/a</link><pubDate>Sun, 20 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[<p>L’introduction.</p> - <a href="x">Rubrique</a> / Mot-clé]]></description></item></channel></rss>'
   expect(parseFeed(xml, { source: 'Basta!', topic: 'france', lang: 'fr', url: '' })[0]?.summary).toBe('L’introduction.')
+})
+
+describe('cartes par thème', () => {
+  const now = new Date('2026-12-26T12:00:00Z')
+  const on = (date: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ lead: news(`Sujet ${date} ${i}`), articles: [news(`Sujet ${date} ${i}`, '20', { publishedAt: `${date}T10:00:00.000Z` })], topics: ['france'] }))
+
+  it('garde la semaine seule quand elle suffit, avec dix cartes au plus', () => {
+    expect(pickCards([...on('2026-12-24', 5), ...on('2026-12-15', 4)], now)).toHaveLength(5)
+    expect(pickCards(on('2026-12-24', 14), now)).toHaveLength(10)
+  })
+
+  it('remonte à 14 puis 31 jours s’il manque des cartes, la semaine en premier', () => {
+    const cards = pickCards([...on('2026-12-01', 3), ...on('2026-12-15', 1), ...on('2026-12-24', 2)], now)
+    expect(cards.map((c) => c.articles[0]?.publishedAt.slice(8, 10))).toEqual(['24', '24', '15', '01', '01', '01'])
+    expect(pickCards(on('2026-11-01', 3), now)).toEqual([])
+  })
+})
+
+describe('qui parle', () => {
+  it('trouve l’article d’un autre média, jamais du même', () => {
+    const lead = news('Le programme de Kervadec')
+    const other = news('Kervadec en campagne', '21', { source: 'The Conversation' })
+    expect(otherView({ lead, articles: [lead, news('Kervadec, suite'), other], topics: [] })).toBe(other)
+    expect(otherView({ lead, articles: [lead, news('Kervadec, suite')], topics: [] })).toBeNull()
+  })
+
+  it('présente chaque média en une ligne', () => {
+    expect(presentation('The Conversation', false)).toBe('Des chercheurs expliquent l’actualité')
+    expect(presentation('The Conversation', true)).toBe('The Conversation : des chercheurs expliquent l’actualité')
+    expect(presentation('Média inconnu', true)).toBeNull()
+    const lead = news('Un sujet seul')
+    expect(coverage({ lead, articles: [lead], topics: [] })).toBe('Basta!, 20 décembre')
+  })
+})
+
+describe('mes intérêts', () => {
+  it('cherche dans tous les thèmes du mois, même non suivis', async () => {
+    const db = openDb(`interets-${Math.random()}`)
+    await saveSources(db, ['Basta!'])
+    await db.headlines.bulkAdd([news('Une sonde vers Mars', '05', { topic: 'sciences' }), news('Un autre sujet')])
+    expect(await loadInterestSubjects(db, new Date('2026-12-26T12:00:00Z'))).toEqual([])
+    await saveInterests(db, ['Mars'])
+    expect((await loadInterestSubjects(db, new Date('2026-12-26T12:00:00Z'))).map((s) => s.lead.title)).toEqual(['Une sonde vers Mars'])
+    await db.delete()
+  })
 })

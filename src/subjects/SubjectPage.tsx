@@ -8,6 +8,7 @@ import { titleSize } from '../packet/cards'
 import { share } from '../packet/share'
 import { TONES, Icon, ui } from '../ui/components'
 import { FavoriteButton } from '../ui/FavoriteButton'
+import { OtherView, SourceNote } from './SourceNote'
 import { articlesTitle, countAndDates, sourceAndDate } from './text'
 
 const section = 'rounded-[30px] bg-surface p-[22px]'
@@ -40,13 +41,14 @@ export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () 
         <h1 className={`mt-1.5 font-extrabold tracking-tight text-pretty [overflow-wrap:anywhere] ${titleSize(Math.max(lead.title.length, 56))}`}>{lead.title}</h1>
         <p className="mt-2.5">{countAndDates(subject)}</p>
         {isOneSided(subject) && <p className="mt-1 font-semibold">Un seul point de vue disponible</p>}
+        <OtherView subject={subject} />
       </header>
       <div className="space-y-2.5">
         {lead.summary && (
           <section className={`${TONES.yellow} ${section}`}>
             <h2 className="font-medium">En bref</h2>
             <p className="mt-2.5 text-[23px] leading-[1.22] font-semibold">{`«\u00a0${lead.summary}\u00a0»`}</p>
-            <p className="mt-2.5 text-sm">{lead.source}</p>
+            <SourceNote source={lead.source} named full className="mt-2.5" />
           </section>
         )}
         {reference && (

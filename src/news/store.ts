@@ -64,18 +64,6 @@ export async function markRead(db: DailyDB, link: string, topic: string | undefi
     })
 }
 
-/** « Tout marquer comme lu » sur un onglet. */
-export async function markAllRead(db: DailyDB, headlines: readonly StoredHeadline[], today: Day): Promise<void> {
-  const links = new Set(headlines.map((h) => h.link))
-  const ids = new Set(headlines.map((h) => h.id))
-  await db.headlines
-    .filter((h) => links.has(h.link))
-    .modify((h) => {
-      h.read = true
-      if (ids.has(h.id)) h.readDay = today
-    })
-}
-
 /** Nombre de sujets où au moins un article a été lu ce jour-là. */
 export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
   const read = await db.headlines.filter((h) => h.readDay === day).toArray()

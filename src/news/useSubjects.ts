@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db, type DailyDB } from '../games/db'
-import { loadTopicSettings, matchesKeywords } from '../settings/settings'
+import { loadInterests, loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { referenceResponseSchema, type Reference } from './reference'
-import { headlinesSince } from './store'
+import { headlinesSince, KEEP_DAYS } from './store'
 import { groupSubjects, isAbout, nameToExplain, type Subject } from './subjects'
 
 /** Sujets des `days` derniers jours, dans les thèmes suivis et avec leurs mots-clés. */
@@ -17,6 +17,16 @@ export async function loadSubjects(db: DailyDB, days: number, now = new Date()):
 }
 
 export const useSubjects = (days: number) => useLiveQuery(() => loadSubjects(db, days), [days])
+
+/** Sujets du mois qui contiennent un de « Mes intérêts », tous thèmes confondus. */
+export async function loadInterestSubjects(db: DailyDB, now = new Date()): Promise<Subject[]> {
+  const interests = await loadInterests(db)
+  if (interests.length === 0) return []
+  const headlines = await headlinesSince(db, KEEP_DAYS, now)
+  return groupSubjects(headlines.filter((h) => matchesKeywords(`${h.title} ${h.summary}`, interests)))
+}
+
+export const useInterestSubjects = () => useLiveQuery(() => loadInterestSubjects(db), [])
 
 /** Repères déjà demandés pendant cette visite. */
 const known = new Map<string, Reference | null>()

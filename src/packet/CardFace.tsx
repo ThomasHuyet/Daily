@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { markRead } from '../news/store'
-import { isOneSided } from '../news/subjects'
+import { isOneSided, otherView } from '../news/subjects'
 import { useReference } from '../news/useSubjects'
+import { OtherView, SourceNote } from '../subjects/SourceNote'
 import { othersTitle, sourceAndDate } from '../subjects/text'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { Icon, ui } from '../ui/components'
@@ -27,11 +28,14 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
     case 'news': {
       const h = card.headline
       if (flipped) return <NewsBack card={card} onFlip={onFlip} />
+      const other = otherView(card.subject)
       return (
         <Face label={card.label} actions={<FlipAndShare card={card} onFlip={onFlip} />}>
           <Title text={h.title} />
-          {h.summary && <p className="mt-5 line-clamp-5 text-2xl leading-[1.3]">{h.summary}</p>}
+          {h.summary && <p className={`mt-5 text-2xl leading-[1.3] ${other ? 'line-clamp-3' : 'line-clamp-4'}`}>{h.summary}</p>}
           <p className="mt-3">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
+          {/* La place manque sur un petit écran : avec un autre point de vue, la présentation du média reste au verso. */}
+          {other ? <OtherView subject={card.subject} /> : <SourceNote source={h.source} />}
         </Face>
       )
     }
@@ -196,6 +200,7 @@ function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFli
     >
       <h2 className="mt-3 text-[1.6rem] leading-[1.1] font-extrabold tracking-tight">{headline.title}</h2>
       {headline.summary && <p className="mt-3 text-lg leading-[1.38]">{headline.summary}</p>}
+      <SourceNote source={headline.source} full className="mt-3" />
       {isOneSided(subject) && <p className="mt-3 font-semibold">Un seul point de vue disponible</p>}
       {reference && (
         <section className="mt-5">
