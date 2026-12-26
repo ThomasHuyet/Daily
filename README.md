@@ -6,7 +6,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi, le paquet du jour, les sujets, la page News et le jeu maison. Pages Jeux (« Remets dans l'ordre », notre jeu du jour à trois niveaux ; cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (sujets de la semaine et du mois, fiche d'un sujet, une rangée de cartes par thème, choix des sources). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
+Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi, le paquet du jour, les sujets, la page News et le jeu maison. Pages Jeux (« Remets dans l'ordre », notre jeu du jour ; cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (sujets de la semaine et du mois, fiche d'un sujet, une rangée de cartes par thème, choix des sources). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Ultron/Projets/Daily/`.
 
