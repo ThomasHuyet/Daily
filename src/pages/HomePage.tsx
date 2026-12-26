@@ -1,5 +1,4 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Game } from '../games/catalog'
 import { db, type Play } from '../games/db'
@@ -8,11 +7,12 @@ import { dayOf, formatDayLong, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
 import { markPlayed } from '../games/plays'
-import { dailys, openGames, openLabel } from '../home/dailys'
+import { dailys } from '../home/dailys'
+import { OpenGamesButton } from '../home/OpenGamesButton'
 import { lastDayHeadlines, topicsReadOn } from '../news/store'
 import { useEdition } from '../news/useEdition'
 import { TodayCard } from '../today/TodayCard'
-import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
+import { Card, GameMark, PageTitle, Streak, ui } from '../ui/components'
 
 export function HomePage() {
   const today = useToday()
@@ -63,7 +63,6 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
   // Prépare l'édition du jour dès l'Accueil, pour la carte « News non lues » (une fois par jour).
   useEdition(today)
   const topicsRead = useLiveQuery(() => topicsReadOn(db, today), [today])
-  const [blocked, setBlocked] = useState(false)
   if (topicsRead === undefined) return null
 
   const { gamesDone, gamesTotal, remaining, ratio } = dailys(games, plays, today)
@@ -71,12 +70,6 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
   const gamesSummary = `${gamesDone}/${gamesTotal} jeux`
   const newsSummary = topicsRead === 0 ? 'Pas encore de news lues' : `${topicsRead} sujet${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui`
   const percent = Math.round(ratio * 100)
-
-  function openAll() {
-    const opened = openGames(remaining)
-    setBlocked(opened.length < remaining.length)
-    for (const game of opened) void markPlayed(db, game.id, today)
-  }
 
   return (
     <Card done={done}>
@@ -101,18 +94,8 @@ function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[
       {done ? (
         <DayDone today={today} games={games} plays={plays} />
       ) : (
-        <>
-          {/* Même règle que sur la page Jeux : un jeu ouvert passe en « fait ». */}
-          <button type="button" onClick={openAll} className={`mt-4 w-full ${ui.primary}`}>
-            {openLabel(remaining.length, gamesTotal)}
-            <Icon name="arrow" size={18} />
-          </button>
-          {blocked && (
-            <p role="status" className="mt-3 text-sm text-fg-soft">
-              Ton navigateur a bloqué {remaining.length} jeu{remaining.length > 1 ? 'x' : ''}. Autorise les pop-ups pour Daily, ou appuie encore pour ouvrir le suivant.
-            </p>
-          )}
-        </>
+        // Même règle que sur la page Jeux : un jeu ouvert passe en « fait ».
+        <OpenGamesButton remaining={remaining} total={gamesTotal} onOpened={(game) => void markPlayed(db, game.id, today)} />
       )}
     </Card>
   )
