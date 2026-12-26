@@ -1,6 +1,5 @@
 import type { Headline } from './headline'
 
-export const EDITION_SIZE = 5
 const DAY_MS = 86_400_000
 
 /** Clé de doublon : le même titre repris par deux médias ne compte qu'une fois. */

@@ -1,5 +1,6 @@
 import { dayOf, formatMonthDay } from '../lib/days'
 import type { Headline } from '../news/headline'
+import { mediaOf } from '../news/sources'
 import { mediasOf, type Subject } from '../news/subjects'
 
 const list = new Intl.ListFormat('fr-FR', { type: 'conjunction' })
@@ -19,6 +20,16 @@ export function countAndDates({ articles }: Subject): string {
   const when = first === last ? `le ${formatMonthDay(first)}` : `du ${from} au ${formatMonthDay(last)}`
   const medias = mediasOf(articles)
   return `${plural(articles.length, 'article')} de ${medias.length === 1 ? medias[0] : plural(medias.length, 'média')}, ${when}`
+}
+
+/** Sous une carte : « Basta!, 21 décembre », ou le compte des articles si le sujet en a plusieurs. */
+export const coverage = (subject: Subject) => (subject.articles.length > 1 ? countAndDates(subject) : sourceAndDate(subject.lead))
+
+/** « Des chercheurs expliquent l’actualité », avec le nom du média devant quand la carte en cite plusieurs. */
+export function presentation(source: string, named: boolean): string | null {
+  const note = mediaOf(source)?.note
+  if (!note || !named) return note ?? null
+  return `${source} : ${note.charAt(0).toLowerCase()}${note.slice(1)}`
 }
 
 /** « Trois articles pour comprendre » */

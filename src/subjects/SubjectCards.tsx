@@ -1,12 +1,44 @@
+import { useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { TOPICS } from '../news/sources'
-import type { Subject } from '../news/subjects'
+import { isOneSided, mediasOf, type Subject } from '../news/subjects'
 import { NEWS_TONES } from '../packet/cards'
 import { TONES, ui } from '../ui/components'
-import { countAndMedias } from './text'
+import { OtherView, SourceNote } from './SourceNote'
+import { coverage } from './text'
 
 export const PAGE = 10
 const topicName = (id: string) => TOPICS.find((t) => t.id === id)?.name
+export const toneOf = (i: number) => TONES[NEWS_TONES[i % NEWS_TONES.length] ?? 'yellow']
+export const cardBox = 'relative flex h-full flex-col gap-2 rounded-[28px] bg-surface p-5'
+/** Le lien du titre couvre toute la carte ; les autres liens passent au-dessus. */
+export const wholeCard = 'after:absolute after:inset-0 after:rounded-[28px] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fg'
+export const cardTitle = 'text-[26px] leading-[1.04] font-extrabold tracking-tight text-pretty [overflow-wrap:anywhere]'
+
+/** Carte d'un sujet : titre, introduction, qui en parle, et l'autre point de vue s'il existe. */
+function SubjectCard({ subject, index, to, topic = true }: { subject: Subject; index: number; to: string; topic?: boolean }) {
+  const { lead } = subject
+  return (
+    <article className={`${toneOf(index)} ${cardBox}`}>
+      {topic && <span className="text-[15px] font-medium">{topicName(lead.topic)}</span>}
+      <h3 className={cardTitle}>
+        <Link to={to} className={wholeCard}>
+          {lead.title}
+        </Link>
+      </h3>
+      {lead.summary && <p className="line-clamp-4 text-[17px] leading-[1.35]">{lead.summary}</p>}
+      <div className="mt-auto pt-1">
+        <p className="text-sm font-semibold">
+          {coverage(subject)}
+          {lead.read && ', lu'}
+        </p>
+        <SourceNote source={lead.source} named={mediasOf(subject.articles).length > 1} />
+        {isOneSided(subject) && <p className="mt-1 text-sm font-semibold">Un seul point de vue disponible</p>}
+        <OtherView subject={subject} className="relative z-10" />
+      </div>
+    </article>
+  )
+}
 
 interface SubjectCardsProps {
   subjects: readonly Subject[]
@@ -22,15 +54,7 @@ export function SubjectCards({ subjects, count, onMore, linkTo }: SubjectCardsPr
       <ul className="grid gap-2.5 md:grid-cols-2">
         {subjects.slice(0, count).map((s, i) => (
           <li key={s.lead.id}>
-            <Link
-              to={linkTo(s)}
-              className={`${TONES[NEWS_TONES[i % NEWS_TONES.length] ?? 'yellow']} flex h-full flex-col gap-2 rounded-[28px] bg-surface p-5 focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none`}
-            >
-              <span className="text-[15px] font-medium">{topicName(s.lead.topic)}</span>
-              <h2 className="text-[26px] leading-[1.04] font-extrabold tracking-tight text-pretty [overflow-wrap:anywhere]">{s.lead.title}</h2>
-              {s.lead.summary && <p className="line-clamp-4 text-[17px] leading-[1.35]">{s.lead.summary}</p>}
-              <span className="mt-auto text-sm">{countAndMedias(s)}</span>
-            </Link>
+            <SubjectCard subject={s} index={i} to={linkTo(s)} />
           </li>
         ))}
       </ul>
@@ -40,5 +64,53 @@ export function SubjectCards({ subjects, count, onMore, linkTo }: SubjectCardsPr
         </button>
       )}
     </>
+  )
+}
+
+/** Position de chaque rangée : en refermant une fiche, on retrouve la carte qu'on avait ouverte. */
+const positions = new Map<string, number>()
+
+/** Rangée de cartes à glisser. */
+export function CardRow({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+  const restored = useRef(false)
+  return (
+    <ul
+      aria-label={label}
+      ref={(row) => {
+        if (!row || restored.current) return
+        restored.current = true
+        row.scrollLeft = positions.get(id) ?? 0
+      }}
+      onScroll={(e) => positions.set(id, e.currentTarget.scrollLeft)}
+      className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:thin]"
+    >
+      {children}
+    </ul>
+  )
+}
+
+export const rowItem = 'w-[84%] max-w-[22rem] shrink-0 snap-start'
+
+interface SubjectRowProps {
+  id: string
+  label: string
+  subjects: readonly Subject[]
+  linkTo: (subject: Subject) => string
+  /** Première couleur : elle change d'une rangée à l'autre. */
+  tone: number
+  /** Affiche le thème de chaque carte (inutile si la rangée porte déjà son nom). */
+  topic?: boolean
+}
+
+/** Rangée de sujets : un thème, ou « Mes intérêts ». */
+export function SubjectRow({ id, label, subjects, linkTo, tone, topic = false }: SubjectRowProps) {
+  return (
+    <CardRow id={id} label={label}>
+      {subjects.map((s, i) => (
+        <li key={s.lead.id} className={rowItem}>
+          <SubjectCard subject={s} index={tone + i} to={linkTo(s)} topic={topic} />
+        </li>
+      ))}
+    </CardRow>
   )
 }

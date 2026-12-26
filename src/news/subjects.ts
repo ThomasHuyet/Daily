@@ -184,6 +184,29 @@ function rankSubjects(subjects: Subject[]): Subject[] {
 /** Médias d'un sujet, sans doublon. */
 export const mediasOf = (articles: readonly { source: string }[]) => [...new Set(articles.map((a) => a.source))]
 
+/** Article d'un autre média sur le même sujet : l'« autre point de vue » de la carte. */
+export const otherView = ({ lead, articles }: Subject) => articles.find((a) => a.source !== lead.source) ?? null
+
+/** Fenêtres de l'onglet « Thèmes », en jours : on n'élargit que s'il manque des cartes. */
+const WINDOWS = [7, 14, 31]
+/** En dessous, on remonte plus loin dans le mois. */
+const ENOUGH_CARDS = 5
+export const MAX_CARDS = 10
+
+/** Date du dernier article d'un sujet. */
+const lastOf = (subject: Subject) => subject.articles.reduce((last, a) => (a.publishedAt > last ? a.publishedAt : last), '')
+
+/** Dix cartes au plus : les sujets de la semaine, puis de plus anciens s'il y en a moins de cinq. */
+export function pickCards(subjects: readonly Subject[], now = new Date()): Subject[] {
+  const cards: Subject[] = []
+  for (const days of WINDOWS) {
+    if (cards.length >= ENOUGH_CARDS) break
+    const since = new Date(now.getTime() - days * DAY_MS).toISOString()
+    cards.push(...subjects.filter((s) => !cards.includes(s) && lastOf(s) >= since))
+  }
+  return cards.slice(0, MAX_CARDS)
+}
+
 /** Sujet politique raconté par un seul média : la fiche le signale (spec V3, « Équilibre »). */
 export const isOneSided = (subject: Subject) => subject.topics.some((t) => POLITICAL.has(t)) && mediasOf(subject.articles).length === 1
 
