@@ -62,12 +62,12 @@ describe('Service Public et SciDev.Net : un seul flux, rangé par thème', () =>
 
   it('range les articles pour les entreprises en économie, et ne prend pas l’administration pour un auteur', () => {
     const item = (title: string, site: string) =>
-      `<item><title>${title}</title><description>&lt;p&gt;Intro fictive.&lt;/p&gt;</description><link>https://${site}/A1?xtor=RSS-111</link><guid isPermaLink="false">${title}</guid><dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">2026-12-23T00:00:00+01:00</dc:date><dc:creator>Direction de l'information légale et administrative</dc:creator></item>`
+      `<item><title>${title}</title><description>&lt;p&gt;Dès le 1&lt;sup&gt;er&lt;/sup&gt; mai.&lt;/p&gt;</description><link>https://${site}/A1?xtor=RSS-111</link><guid isPermaLink="false">${title}</guid><dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">2026-12-23T00:00:00+01:00</dc:date><dc:creator>Direction de l'information légale et administrative</dc:creator></item>`
     const xml = `<rss version="2.0"><channel>${item('Code fictif', 'entreprendre.exemple.test')}${item('Élection fictive', 'www.exemple.test')}${item('Soldes fictives', 'www.exemple.test')}</channel></rss>`
     expect(read('Service Public', xml)).toEqual([
-      ['france', 'Soldes fictives', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
-      ['politique-france', 'Élection fictive', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
-      ['economie', 'Code fictif', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
+      ['france', 'Soldes fictives', 'Dès le 1er mai.', undefined, '2026-12-22T23:00:00.000Z'],
+      ['politique-france', 'Élection fictive', 'Dès le 1er mai.', undefined, '2026-12-22T23:00:00.000Z'],
+      ['economie', 'Code fictif', 'Dès le 1er mai.', undefined, '2026-12-22T23:00:00.000Z'],
     ])
   })
 

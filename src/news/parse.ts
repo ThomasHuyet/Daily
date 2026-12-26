@@ -36,10 +36,11 @@ function decodeEntities(value: string): string {
 /**
  * Retire les balises HTML et réduit les espaces : on n'affiche jamais le HTML d'un flux.
  * Le texte obtenu est affiché comme du texte par React, jamais interprété comme du HTML.
+ * Un exposant reste collé à son mot (« 1er »).
  * `inPlaceOfTags` vide garde la ponctuation collée au mot, pour une phrase reprise mot pour mot.
  */
 export function plain(html: string, max: number, inPlaceOfTags = ' '): string {
-  const stripped = decodeEntities(html.replace(/<[^>]*>/g, inPlaceOfTags)).replace(/\s+/g, ' ').trim()
+  const stripped = decodeEntities(html.replace(/<[^>]*>/g, (tag) => (/^<\/?sup\b/i.test(tag) ? '' : inPlaceOfTags))).replace(/\s+/g, ' ').trim()
   return stripped.length > max ? `${stripped.slice(0, max - 1).trimEnd()}…` : stripped
 }
 
