@@ -198,7 +198,7 @@ describe('choix des sources', () => {
     await old.table('settings').put({ key: 'sources', value: ['The Conversation'] })
     old.close()
     const db = openDb(name)
-    expect((await loadSources(db)).sort()).toEqual(['Le Taurillon', 'The Conversation', 'Vie publique'])
+    expect((await loadSources(db)).sort()).toEqual(['JusticeInfo', 'La Quadrature du Net', 'Le Taurillon', 'The Conversation', 'Vie publique'])
     db.close()
   })
 

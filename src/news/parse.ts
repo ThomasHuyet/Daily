@@ -52,6 +52,12 @@ function atomLink(value: unknown): string {
   return typeof alternate === 'object' ? (alternate.href ?? '') : text(alternate)
 }
 
+/** Nom de l'auteur, sans « La Rédaction » ni les identifiants de connexion que certains flux donnent à la place (« jdupont »). */
+function authorName(value: string): string | undefined {
+  const name = plain(value, 120)
+  return /^la r[ée]daction$/i.test(name) || /^[\p{Ll}\d._-]+$/u.test(name) ? undefined : name || undefined
+}
+
 /** Lit un flux RSS 2.0 ou Atom. Les entrées incomplètes ou invalides sont ignorées. */
 export function parseFeed(xml: string, feed: Feed): Headline[] {
   const doc = parser.parse(xml) as Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -87,7 +93,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
       publishedAt: Number.isNaN(date.getTime()) ? '' : date.toISOString(),
       source: feed.source,
       lang: feed.lang,
-      author: /^la r[ée]daction$/i.test(item.author.trim()) ? undefined : plain(item.author, 120) || undefined,
+      author: authorName(item.author),
     })
     return parsed.success ? [parsed.data] : []
   })
