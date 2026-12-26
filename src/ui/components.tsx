@@ -61,7 +61,7 @@ export function GameMark({ name, index }: { name: string; index: number }) {
   )
 }
 
-type IconName = 'today' | 'me' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus' | 'send' | 'back' | 'flip' | 'drag'
+type IconName = 'today' | 'me' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus' | 'send' | 'back' | 'flip' | 'drag' | 'dislike'
 
 const PATHS: Record<IconName, ReactNode> = {
   // Un paquet de cartes : la page Aujourd'hui.
@@ -104,6 +104,7 @@ const PATHS: Record<IconName, ReactNode> = {
   back: <path d="M15 5l-7 7 7 7" />,
   flip: <path d="M4 9h13a4 4 0 0 1 0 8h-5M8 5L4 9l4 4" />,
   drag: <path d="M5 9h14M5 15h14" />,
+  dislike: <path d="M17 3v11M7 14H4.8A1.8 1.8 0 0 1 3 12l1.2-7A2.4 2.4 0 0 1 6.6 3H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3l-4 7a2.5 2.5 0 0 1-2.5-2.5V14z" />,
   plus: <path d="M12 5v14M5 12h14" />,
 }
 

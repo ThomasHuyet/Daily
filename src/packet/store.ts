@@ -3,8 +3,9 @@ import { eventSchema, eventsResponseSchema, pickEvents, type HistoricEvent } fro
 import type { DailyDB, StoredHeadline } from '../games/db'
 import type { Day } from '../lib/days'
 import { headlineSchema } from '../news/headline'
+import { hiddenBy, loadDismissed } from '../news/dismissed'
 import { headlinesSince, WEEK } from '../news/store'
-import { loadTopicSettings, matchesKeywords } from '../settings/settings'
+import { loadSources, loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { NEWS_CARDS, selectNews } from './select'
 
 const storedNewsSchema = headlineSchema.extend({ id: z.string(), topic: z.string(), day: z.string(), read: z.boolean(), readDay: z.string().optional() })
@@ -25,21 +26,40 @@ export async function loadPacket(db: DailyDB): Promise<Packet | null> {
   return parsed.success ? parsed.data : null
 }
 
-/** Compose le paquet du jour, ou complète celui du jour s'il lui manque des cartes. */
+/** Remet un paquet tel qu'il était (« Annuler »), s'il est bien celui affiché. */
+export async function restorePacket(db: DailyDB, packet: Packet): Promise<void> {
+  const current = await loadPacket(db)
+  if (current?.day === packet.day) await db.settings.put({ key: KEY, value: packetSchema.parse({ ...packet, events: current.events }) })
+}
+
+/**
+ * Compose le paquet du jour, ou complète celui du jour s'il lui manque des cartes. Une carte écartée, ou
+ * dont le média n'est plus choisi, laisse sa place à une autre.
+ */
 export async function preparePacket(db: DailyDB, today: Day, now = new Date()): Promise<void> {
   await db.transaction('rw', db.settings, db.headlines, async () => {
     const saved = await loadPacket(db)
     const current = saved?.day === today ? saved : null
-    if (current?.news.length === NEWS_CARDS) return
+    const hidden = hiddenBy(await loadDismissed(db), now)
+    const sources = await loadSources(db)
+    const slots = current?.news.map((h) => (sources.includes(h.source) && !hidden(h) ? h : null)) ?? []
+    const kept = slots.filter((h) => h !== null)
+    if (kept.length === NEWS_CARDS) return
     const topics = (await loadTopicSettings(db)).filter((t) => t.followed)
     const headlines = (await headlinesSince(db, WEEK, now)).filter((h) => {
       const topic = topics.find((t) => t.id === h.topic)
       return !topic || matchesKeywords(`${h.title} ${h.summary}`, topic.keywords)
     })
     const previous = current ? current.previous : (saved?.news ?? [])
-    const news: StoredHeadline[] = selectNews(headlines, { now, topics: topics.map((t) => t.id), keep: current?.news, previous })
+    const options = { now, topics: topics.map((t) => t.id) }
+    // Le sujet du jour écarté est remplacé par un autre sujet très repris, pas par une carte quelconque.
+    const lead = slots[0] === null ? selectNews(headlines, { ...options, previous: [...previous, ...kept] })[0] : undefined
+    const start = lead ? [lead, ...kept] : kept
+    const added = selectNews(headlines, { ...options, keep: start, previous }).slice(start.length)
+    // Chaque remplaçante prend la place de la carte partie : les autres ne bougent pas.
+    const news: StoredHeadline[] = [...slots.map((h, i) => h ?? (i === 0 && lead ? lead : added.shift())), ...added].flatMap((h) => h ?? [])
     // Rien à montrer (premier lancement hors ligne, par exemple) : le paquet précédent reste lisible.
-    if (news.length === 0) return
+    if (news.length === 0 && !current) return
     await db.settings.put({ key: KEY, value: packetSchema.parse({ day: today, news, events: current?.events ?? [], previous }) })
   })
 }

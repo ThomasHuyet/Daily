@@ -4,7 +4,7 @@ import { toggleFavorite, useFavorites } from '../settings/settings'
 import { Icon } from './components'
 
 /** Étoile de favori d'un article. */
-export function FavoriteButton({ headline }: { headline: Headline }) {
+export function FavoriteButton({ headline }: { headline: Headline & { topic?: string } }) {
   const favorite = useFavorites()?.some((f) => f.link === headline.link) ?? false
   const label = favorite ? 'Retirer des favoris' : 'Garder en favori'
   return (

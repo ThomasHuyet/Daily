@@ -4,6 +4,7 @@ import { TOPICS } from '../news/sources'
 import { isOneSided, mediasOf, type Subject } from '../news/subjects'
 import { NEWS_TONES } from '../packet/cards'
 import { TONES, ui } from '../ui/components'
+import { DismissButton } from '../ui/DismissButton'
 import { OtherView, SourceNote } from './SourceNote'
 import { coverage } from './text'
 
@@ -27,14 +28,19 @@ function SubjectCard({ subject, index, to, topic = true }: { subject: Subject; i
         </Link>
       </h3>
       {lead.summary && <p className="line-clamp-4 text-[17px] leading-[1.35]">{lead.summary}</p>}
-      <div className="mt-auto pt-1">
-        <p className="text-sm font-semibold">
-          {coverage(subject)}
-          {lead.read && ', lu'}
-        </p>
-        <SourceNote source={lead.source} named={mediasOf(subject.articles).length > 1} />
-        {isOneSided(subject) && <p className="mt-1 text-sm font-semibold">Un seul point de vue disponible</p>}
-        <OtherView subject={subject} className="relative z-10" />
+      <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">
+            {coverage(subject)}
+            {lead.read && ', lu'}
+          </p>
+          <SourceNote source={lead.source} named={mediasOf(subject.articles).length > 1} />
+          {isOneSided(subject) && <p className="mt-1 text-sm font-semibold">Un seul point de vue disponible</p>}
+          <OtherView subject={subject} className="relative z-10" />
+        </div>
+        <span className="relative z-10 -mr-2 -mb-2">
+          <DismissButton subject={subject} />
+        </span>
       </div>
     </article>
   )

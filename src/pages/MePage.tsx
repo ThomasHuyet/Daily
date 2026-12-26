@@ -9,6 +9,7 @@ import { ORDER_GAME, orderPlays } from '../order/levels'
 import { perfectGames } from '../order/store'
 import { useFavorites, useGames } from '../settings/settings'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
+import { DismissedCard } from '../ui/DismissedCard'
 
 /** Favoris montrés ici ; la liste entière est dans l'onglet « Favoris » de la page News. */
 const FAVORITES_SHOWN = 3
@@ -50,6 +51,7 @@ export function MePage() {
         </Card>
 
         <FavoritesCard />
+        <DismissedCard />
 
         <section aria-labelledby="stats-title" className="space-y-3">
           <h2 id="stats-title" className="px-1 pt-3 text-2xl font-extrabold tracking-tight">

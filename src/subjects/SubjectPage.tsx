@@ -7,6 +7,7 @@ import { useReference } from '../news/useSubjects'
 import { titleSize } from '../packet/cards'
 import { share } from '../packet/share'
 import { TONES, Icon, ui } from '../ui/components'
+import { useDismiss } from '../ui/dismissContext'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { OtherView, SourceNote } from './SourceNote'
 import { articlesTitle, byline, countAndDates, sourceAndDate } from './text'
@@ -18,6 +19,7 @@ const wide = 'min-h-14 w-full rounded-[20px] text-lg'
 export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () => void }) {
   const { lead, articles } = subject
   const reference = useReference(subject)
+  const dismiss = useDismiss()
   const [message, setMessage] = useState('')
   useEffect(() => {
     // Accolades : les navigateurs récents renvoient une promesse, que React prendrait pour un nettoyage.
@@ -95,6 +97,17 @@ export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () 
         <a href={lead.link} target="_blank" rel="noopener noreferrer" onClick={() => void markRead(db, lead.link, lead.topic, dayOf())} className={`${ui.onPage} ${wide}`}>
           {articles.length > 1 ? 'Lire un article en entier' : 'Lire l’article en entier'}
         </a>
+        <button
+          type="button"
+          onClick={() => {
+            dismiss(subject)
+            onBack()
+          }}
+          className={`${ui.onPage} ${wide}`}
+        >
+          <Icon name="dislike" />
+          Ça ne me plaît pas
+        </button>
       </div>
     </div>
   )

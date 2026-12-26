@@ -6,7 +6,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi, le paquet du jour, les sujets, la page News et le jeu maison. Pages Jeux (« Remets dans l'ordre », notre jeu du jour ; cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (sujets de la semaine et du mois, fiche d'un sujet, une rangée de cartes par thème, le projet GitHub de la semaine dans Tech, choix des sources). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
+Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi, le paquet du jour, les sujets, la page News et le jeu maison. Pages Jeux (« Remets dans l'ordre », notre jeu du jour ; cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, cartes écartées et bilan des news, statistiques par jeu, accès aux réglages) et News (sujets de la semaine et du mois, fiche d'un sujet, une rangée de cartes par thème, le projet GitHub de la semaine dans Tech, choix des sources). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Ultron/Projets/Daily/`.
 
@@ -46,6 +46,7 @@ src/pages/       écrans : Aujourd'hui, News, Jeux, Moi, Réglages
 src/games/       jeux : liste par défaut, jeux non quotidiens (extras.ts, sans effet sur la journée), base locale (Dexie), jeux joués, liste de jeux de chaque jour, résultats collés, statistiques
 src/news/        news : thèmes, médias et flux autorisés, lecture RSS/Atom, stockage, regroupement par sujet
 src/subjects/    cartes et fiche d'un sujet
+                 « Ça ne me plaît pas » : src/news/dismissed.ts (règles et bilan), src/packet/dismiss.ts (écarter, annuler)
 api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
 api/ephemeride.ts fonction serveur : événements d'un jour de l'année, lus sur Wikipédia (cache d'un jour)
 src/packet/      paquet du jour : choix des cartes, pile à glisser, « Tout voir », partage
