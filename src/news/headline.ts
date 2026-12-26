@@ -24,3 +24,17 @@ export const newsResponseSchema = z.object({
   failed: z.array(z.string()),
 })
 export type NewsResponse = z.infer<typeof newsResponseSchema>
+
+/** Réponse de la fonction serveur pour un flux ajouté par l'utilisateur. */
+export const feedResponseSchema = z.object({
+  /** Nom que le flux se donne, vide s'il n'en a pas. */
+  name: z.string().max(80),
+  headlines: z.array(headlineSchema).max(100),
+})
+export type FeedResponse = z.infer<typeof feedResponseSchema>
+
+/** Raisons d'un échec, que l'app traduit en phrase. */
+export const feedErrorSchema = z.object({
+  error: z.enum(['adresse', 'introuvable', 'refus', 'trop-lourd', 'page', 'trop-d-appels']),
+})
+export type FeedError = z.infer<typeof feedErrorSchema>['error']
