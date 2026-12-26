@@ -51,7 +51,7 @@ export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () 
             <h2 className="font-medium">En bref</h2>
             <p className="mt-2.5 text-[23px] leading-[1.22] font-semibold">{`«\u00a0${lead.summary}\u00a0»`}</p>
             {byline(lead) && <p className="mt-2.5 text-sm">{byline(lead)}</p>}
-            <SourceNote source={lead.source} named full className="mt-2.5" />
+            <SourceNote source={lead.source} own={lead.own} named full className="mt-2.5" />
           </section>
         )}
         {reference && (

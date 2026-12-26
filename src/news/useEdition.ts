@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { db, type DailyDB } from '../games/db'
 import type { Day } from '../lib/days'
-import { loadSources, loadTopicSettings } from '../settings/settings'
-import { AI_TOPIC, isCovered } from './sources'
+import { loadTopicSettings } from '../settings/settings'
+import { loadFeeds, loadReading } from './ownFeeds'
+import { AI_TOPIC } from './sources'
 import { needsRefresh, purgeOld, refreshTopic } from './store'
 
 export type EditionStatus = 'idle' | 'loading' | 'error'
@@ -11,11 +12,12 @@ export type EditionStatus = 'idle' | 'loading' | 'error'
 export async function loadEdition(db: DailyDB, today: Day, force = false): Promise<boolean> {
   await purgeOld(db, today)
   const topics = []
-  const sources = await loadSources(db)
+  const { covers } = await loadReading(db)
+  const feeds = await loadFeeds(db)
   const settings = await loadTopicSettings(db)
-  // Le thème IA n'a pas de flux : s'il est suivi, on lit ceux de tous les thèmes.
+  // Le thème IA n'a pas de flux à nous : s'il est suivi, on lit ceux de tous les thèmes, et ceux que l'utilisateur y a rangés.
   const all = settings.some((t) => t.id === AI_TOPIC && t.followed)
-  const read = settings.filter((t) => t.id !== AI_TOPIC && (all || t.followed) && isCovered(t.id, sources))
+  const read = settings.filter((t) => (all || t.followed) && (t.id === AI_TOPIC ? feeds.some((f) => f.topic === AI_TOPIC && !f.paused) : covers(t.id)))
   for (const t of read) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
   const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
   return results.every((r) => r.status === 'fulfilled')

@@ -88,7 +88,7 @@ function About() {
       <h2 className="mb-1 font-bold">À propos</h2>
       <p className="text-sm text-fg-soft">
         Daily ouvre chaque jeu sur son site officiel. Les titres et les introductions des news viennent des flux publics de médias qui permettent de les reprendre :{' '}
-        {MEDIAS.map((m) => m.name).join(', ')}. Les articles se lisent sur le site du média.
+        {MEDIAS.map((m) => m.name).join(', ')}, et des flux que tu ajoutes toi-même. Les articles se lisent sur le site du média.
       </p>
       <p className="mt-2 text-xs text-muted">Tes données restent sur cet appareil.</p>
     </Card>

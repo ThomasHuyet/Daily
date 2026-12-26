@@ -139,7 +139,7 @@ export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summ
   const favorites = await loadFavorites(db)
   const next = favorites.some((f) => f.link === headline.link)
     ? favorites.filter((f) => f.link !== headline.link)
-    : [{ title: headline.title, link: headline.link, publishedAt: headline.publishedAt, source: headline.source, lang: headline.lang, topic: headline.topic, savedAt: now.toISOString() }, ...favorites]
+    : [{ title: headline.title, link: headline.link, publishedAt: headline.publishedAt, source: headline.source, lang: headline.lang, own: headline.own, topic: headline.topic, savedAt: now.toISOString() }, ...favorites]
   await db.settings.put({ key: 'favorites', value: favoritesSchema.parse(next) })
 }
 

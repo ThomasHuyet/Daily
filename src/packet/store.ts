@@ -5,9 +5,10 @@ import type { Day } from '../lib/days'
 import { headlineSchema } from '../news/headline'
 import { hiddenBy, loadDismissed } from '../news/dismissed'
 import { favoredSources, homeThemes } from '../news/profiles'
+import { loadReading } from '../news/ownFeeds'
 import { headlinesSince, KEEP_DAYS, WEEK } from '../news/store'
 import { articleOf } from '../news/subjects'
-import { loadProfile, loadSources, loadTopicSettings, matchesKeywords } from '../settings/settings'
+import { loadProfile, loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { NEWS_CARDS, selectNews } from './select'
 
 /** Un mois de paquets : au-delà, un article est trop ancien pour revenir. */
@@ -53,7 +54,7 @@ export async function preparePacket(db: DailyDB, today: Day, now = new Date()): 
     const saved = await loadPacket(db)
     const current = saved?.day === today ? saved : null
     const hidden = hiddenBy(await loadDismissed(db), now)
-    const sources = await loadSources(db)
+    const { sources } = await loadReading(db)
     const slots = current?.news.map((h) => (sources.includes(h.source) && !hidden(h) ? h : null)) ?? []
     const kept = slots.filter((h) => h !== null)
     if (kept.length === NEWS_CARDS) return

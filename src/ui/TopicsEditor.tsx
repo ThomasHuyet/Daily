@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { db } from '../games/db'
-import { isCovered } from '../news/sources'
-import { saveTopicSettings, useSources, useTopicSettings, type TopicSetting } from '../settings/settings'
+import { useReading } from '../news/ownFeeds'
+import { saveTopicSettings, useTopicSettings, type TopicSetting } from '../settings/settings'
 import { Card, Icon, ui } from './components'
 
 const iconButton = 'flex size-11 items-center justify-center rounded-xl text-fg hover:bg-surface-2 disabled:text-muted disabled:hover:bg-transparent'
@@ -9,8 +9,8 @@ const iconButton = 'flex size-11 items-center justify-center rounded-xl text-fg 
 /** Thèmes suivis et mots-clés. Ouvert par « Choisir mes thèmes » sur la page News. */
 export function TopicsEditor() {
   const topics = useTopicSettings()
-  const sources = useSources()
-  if (!topics || !sources) return null
+  const reading = useReading()
+  if (!topics || !reading) return null
   const update = (id: string, patch: Partial<TopicSetting>) => void saveTopicSettings(db, topics.map((t) => (t.id === id ? { ...t, ...patch } : t)))
   const move = (i: number, delta: number) => {
     const next = [...topics]
@@ -33,7 +33,7 @@ export function TopicsEditor() {
                 <input type="checkbox" checked={t.followed} onChange={(e) => update(t.id, { followed: e.target.checked })} className="size-5 accent-[var(--accent)]" />
                 <span className="font-bold">
                   {t.name}
-                  {!isCovered(t.id, sources) && <span className="block text-sm font-normal text-muted">Aucune de tes sources n’en parle</span>}
+                  {!reading.covers(t.id) && <span className="block text-sm font-normal text-muted">Aucune de tes sources n’en parle</span>}
                 </span>
               </label>
               <button type="button" className={iconButton} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Monter ${t.name}`}>
