@@ -5,42 +5,43 @@ import { FACTS } from './facts'
 import { pickOfDay } from './pick'
 import { QUOTES } from './quotes'
 
-/** Carte « Aujourd'hui » : une citation et un fait utile, écrits et sourcés dans l'app. */
+/** Cartes du jour : une citation et un geste utile, écrits et sourcés dans l'app. */
 export function TodayCard({ today }: { today: Day }) {
   const shown = useTodayCard()
   if (!shown) return null
   const quote = shown.quote ? pickOfDay(QUOTES, today) : undefined
   const fact = shown.fact ? pickOfDay(FACTS, today) : undefined
-  if (!quote && !fact) return null
 
   return (
-    <Card>
-      <h2 className="text-lg font-bold">Aujourd’hui</h2>
+    <>
       {quote && (
-        <figure className="mt-3">
-          <blockquote className="leading-relaxed font-medium">« {quote.text} »</blockquote>
-          <figcaption className="mt-1 text-sm text-muted">
-            {quote.author}, <cite>{quote.work}</cite>
-            {quote.translation && ` (${quote.translation})`} · <SourceLink url={quote.url} label="Source" />
-          </figcaption>
-        </figure>
+        <Card tone="orange">
+          <h2 className="font-medium">Pour passer la journée</h2>
+          <figure className="mt-2">
+            <blockquote className="text-2xl leading-tight font-bold">« {quote.text} »</blockquote>
+            <figcaption className="mt-3 text-sm">
+              {quote.author}, <cite>{quote.work}</cite>
+              {quote.translation && ` (${quote.translation})`}. <SourceLink url={quote.url} label="Source" />
+            </figcaption>
+          </figure>
+        </Card>
       )}
       {fact && (
-        <div className={quote ? 'mt-4 border-t border-line pt-4' : 'mt-3'}>
-          <h3 className="text-sm font-bold text-muted">Fait utile</h3>
-          <p className="mt-1 leading-relaxed">{fact.text}</p>
-          <p className="mt-1 text-sm text-muted">
+        <Card tone="lime">
+          <h2 className="text-2xl font-extrabold tracking-tight">Le geste utile</h2>
+          <p className="mt-1 text-lg leading-snug">{fact.text}</p>
+          <p className="mt-2 text-sm">
             Source : <SourceLink url={fact.url} label={fact.source} />
           </p>
-        </div>
+        </Card>
       )}
-    </Card>
+    </>
   )
 }
 
 function SourceLink({ url, label }: { url: string; label: string }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={ui.link}>
+    <a href={url} target="_blank" rel="noopener noreferrer" className={`${ui.link} underline`}>
       {label}
     </a>
   )

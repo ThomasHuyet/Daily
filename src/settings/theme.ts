@@ -30,7 +30,7 @@ const darkQuery = () => globalThis.matchMedia?.('(prefers-color-scheme: dark)')
 export function applyTheme(choice: ThemeChoice = readTheme()): void {
   const theme = resolveTheme(choice, darkQuery()?.matches ?? true)
   document.documentElement.dataset.theme = theme
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0f1020' : '#f4f4fb')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0d211a' : '#d7e5dc')
 }
 
 export function setTheme(choice: ThemeChoice): void {

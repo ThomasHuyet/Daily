@@ -1,8 +1,19 @@
 import type { ReactNode } from 'react'
 
+/** Couleurs de carte (voir src/index.css). Sans couleur, la carte est blanche, ou vert foncé en thème sombre. */
+export type Tone = 'yellow' | 'sky' | 'pink' | 'lilac' | 'orange' | 'lime'
+const TONES: Record<Tone, string> = {
+  yellow: 'tone-yellow',
+  sky: 'tone-sky',
+  pink: 'tone-pink',
+  lilac: 'tone-lilac',
+  orange: 'tone-orange',
+  lime: 'tone-lime',
+}
+
 /** Carte de base ; `done` l'affiche en retrait (un jeu déjà fait, par exemple). */
-export function Card({ children, className = '', done = false }: { children: ReactNode; className?: string; done?: boolean }) {
-  return <div className={`rounded-2xl border border-line ${done ? 'bg-surface-2' : 'bg-surface'} ${className || 'p-4'}`}>{children}</div>
+export function Card({ children, className = '', done = false, tone }: { children: ReactNode; className?: string; done?: boolean; tone?: Tone }) {
+  return <div className={`rounded-3xl ${tone ? TONES[tone] : ''} ${done ? 'bg-surface-2' : 'bg-surface'} ${className || 'p-5'}`}>{children}</div>
 }
 
 /** Titre de page, avec une action à droite (ex. « Modifier » sur la page Jeux). */
@@ -10,8 +21,8 @@ export function PageTitle({ children, subtitle, action }: { children: ReactNode;
   return (
     <header className="mb-6 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        {subtitle && <p className="text-sm font-medium text-muted first-letter:uppercase">{subtitle}</p>}
-        <h1 className="text-3xl font-bold tracking-tight">{children}</h1>
+        {subtitle && <p className="mb-1 font-medium text-muted first-letter:uppercase">{subtitle}</p>}
+        <h1 className="text-4xl leading-none font-extrabold tracking-tight">{children}</h1>
       </div>
       {action}
     </header>
@@ -21,32 +32,48 @@ export function PageTitle({ children, subtitle, action }: { children: ReactNode;
 /** Classes partagées : bouton plein (action principale), bouton discret, lien, champ. */
 export const ui = {
   primary:
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none disabled:opacity-50',
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-accent px-4 font-semibold text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none disabled:opacity-50',
   secondary:
-    'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-surface-2 px-4 text-sm font-bold text-fg hover:bg-line focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-surface-2 px-4 font-semibold text-fg hover:bg-line focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
+  /** Bouton discret posé sur le fond de la page, hors d'une carte. */
+  onPage:
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-surface px-4 font-semibold text-fg hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none',
   link: 'text-sm font-medium text-accent-ink hover:underline disabled:text-muted disabled:no-underline',
   input:
-    'w-full rounded-xl border border-line bg-bg px-3 py-2.5 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none',
+    'w-full rounded-2xl border border-line bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none',
 }
+
+const MARK_TONES: readonly Tone[] = ['yellow', 'sky', 'pink', 'lilac', 'orange']
 
 /** Pastille d'un jeu : sa première lettre, dans une couleur propre à Daily (jamais celle du jeu officiel). */
 export function GameMark({ name, index }: { name: string; index: number }) {
-  const color = `var(--g${(index % 5) + 1})`
+  const tone = MARK_TONES[index % MARK_TONES.length] ?? 'yellow'
   return (
     <span
       aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-xl border-2 text-lg font-bold"
-      style={{ borderColor: color, color }}
+      className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface text-lg font-extrabold ${TONES[tone]}`}
     >
       {name.trim().charAt(0).toUpperCase() || '?'}
     </span>
   )
 }
 
-type IconName = 'home' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus'
+type IconName = 'today' | 'me' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus'
 
 const PATHS: Record<IconName, ReactNode> = {
-  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  // Un paquet de cartes : la page Aujourd'hui.
+  today: (
+    <>
+      <rect x="4" y="3" width="12" height="16" rx="3" />
+      <path d="M19 7v11a3 3 0 0 1-3 3H9" />
+    </>
+  ),
+  me: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c1-5 4-7 8-7s7 2 8 7" />
+    </>
+  ),
   games: (
     <>
       <rect x="3" y="7" width="18" height="11" rx="4" />

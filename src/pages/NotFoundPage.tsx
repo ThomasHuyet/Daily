@@ -6,7 +6,7 @@ export function NotFoundPage() {
     <>
       <PageTitle subtitle="Cette page n’existe pas.">Introuvable</PageTitle>
       <Link to="/" className="text-accent-ink hover:underline">
-        Retour à l’accueil
+        Retour à Aujourd’hui
       </Link>
     </>
   )

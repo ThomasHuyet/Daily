@@ -42,7 +42,7 @@ export interface StoredHeadline extends Headline {
   /** Jour local où l'app l'a reçu. */
   day: Day
   read: boolean
-  /** Jour où l'article a été lu dans ce sujet, pour le compteur de l'Accueil. Absent s'il a été lu ailleurs. */
+  /** Jour où l'article a été lu dans ce sujet, pour le compteur de la page Aujourd'hui. Absent s'il a été lu ailleurs. */
   readDay?: Day
 }
 

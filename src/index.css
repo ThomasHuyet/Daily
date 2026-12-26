@@ -1,57 +1,95 @@
 @import "tailwindcss";
-@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/gabarito";
 
 /*
- * Direction visuelle « Arcade » (spec V2). Les couleurs sont des variables :
+ * Direction visuelle « paquet de cartes » (spec V3). Les couleurs sont des variables :
  * le thème sombre est celui par défaut, le thème clair s'active avec
  * data-theme="light" sur <html> (voir src/settings/theme.ts).
  */
 :root {
   color-scheme: dark;
-  --bg: #0f1020;
-  --surface: #1a1c33;
-  --surface-2: #24274a;
-  --line: #2c2f52;
-  --fg: #f4f4fa;
-  --fg-soft: #d5d6e8;
-  --muted: #a9abc8;
-  --accent: #ffb020;
-  --accent-hover: #ffc24d;
-  --accent-ink: #ffb020;
-  --on-accent: #1a1300;
-  --mint: #5ee6c8;
-  --danger: #ff7a8a;
-  --g1: #ff6b8a;
-  --g2: #8c99ff;
-  --g3: #5ee6c8;
-  --g4: #ffb020;
-  --g5: #c39cff;
+  --bg: #0d211a;
+  --surface: #17342a;
+  --surface-2: #234639;
+  --line: #315a4a;
+  --fg: #eef5f0;
+  --fg-soft: #cfe0d6;
+  --muted: #a9c2b5;
+  --accent: #ffd84d;
+  --accent-hover: #ffe37d;
+  --accent-ink: #ffd84d;
+  --on-accent: #12372a;
+  --mint: #7fd6ae;
+  --danger: #ff9aa8;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f4f4fb;
+  --bg: #d7e5dc;
   --surface: #ffffff;
-  --surface-2: #ebebf6;
-  --line: #d8d9ea;
-  --fg: #15162b;
-  --fg-soft: #33354f;
-  --muted: #565975;
-  --accent: #ffb020;
-  --accent-hover: #ffc24d;
-  --accent-ink: #8f5400;
-  --on-accent: #1a1300;
-  --mint: #0b7a63;
-  --danger: #c42b44;
-  --g1: #c2264b;
-  --g2: #3f4fd6;
-  --g3: #0b7a63;
-  --g4: #8f5400;
-  --g5: #7a3fd6;
+  --surface-2: #e4eee8;
+  --line: #c3d5ca;
+  --fg: #12372a;
+  --fg-soft: #234a3b;
+  --muted: #3f5c50;
+  --accent: #12372a;
+  --accent-hover: #1f5642;
+  --accent-ink: #1a5c43;
+  --on-accent: #ffffff;
+  --mint: #1a6547;
+  --danger: #a3243f;
+}
+
+/*
+ * Cartes de couleur, identiques en clair et en sombre : elles redéfinissent les
+ * variables ci-dessus, donc tout ce qu'elles contiennent (texte, liens, boutons) suit.
+ */
+.tone-yellow,
+.tone-sky,
+.tone-pink,
+.tone-lilac,
+.tone-orange,
+.tone-lime {
+  color-scheme: light;
+  --surface-2: rgb(255 255 255 / 0.45);
+  --line: rgb(0 0 0 / 0.16);
+  --fg: var(--ink);
+  --fg-soft: var(--ink);
+  --muted: var(--ink);
+  --accent: var(--ink);
+  --accent-hover: var(--ink);
+  --accent-ink: var(--ink);
+  --on-accent: #ffffff;
+  --mint: var(--ink);
+  color: var(--ink);
+}
+.tone-yellow {
+  --surface: #ffd84d;
+  --ink: #12372a;
+}
+.tone-sky {
+  --surface: #8fc6f2;
+  --ink: #12372a;
+}
+.tone-pink {
+  --surface: #f59ab5;
+  --ink: #3a0f1e;
+}
+.tone-lilac {
+  --surface: #c4aef5;
+  --ink: #26124f;
+}
+.tone-orange {
+  --surface: #ff9a5c;
+  --ink: #3b1600;
+}
+.tone-lime {
+  --surface: #eef3a8;
+  --ink: #12372a;
 }
 
 @theme inline {
-  --font-sans: 'Space Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Gabarito Variable', ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
