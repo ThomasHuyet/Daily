@@ -10,7 +10,7 @@ import { streaks } from '../games/stats'
 import { DailysCard } from '../home/DailysCard'
 import { useToday } from '../lib/useToday'
 import { OrderCard } from '../order/OrderCard'
-import { ORDER_GAME } from '../order/puzzle'
+import { ORDER_GAME, orderPlays } from '../order/levels'
 import { saveExtraGames, saveGames, useExtraGames, useGames } from '../settings/settings'
 import { GamesEditor } from '../ui/GamesEditor'
 import { TabBar } from '../ui/TabBar'
@@ -76,7 +76,7 @@ function DailyGames({ page }: { page: PageState }) {
   const byGame = new Map(todayPlays.map((play) => [play.gameId, play]))
   const games = sortGames(list, todayPlays)
   const done = list.filter((g) => byGame.has(g.id)).length
-  const streakOf = (id: string) => streaks(plays.filter((p) => p.gameId === id).map((p) => p.day), today).current
+  const streakOf = (id: string, all: readonly Play[] = plays) => streaks(all.filter((p) => p.gameId === id).map((p) => p.day), today).current
 
   return (
     <GamesLayout page={page} subtitle={`${done} sur ${list.length} faits aujourd’hui`}>
@@ -92,7 +92,7 @@ function DailyGames({ page }: { page: PageState }) {
         <>
           {/* La clé repart d'une carte neuve à minuit. */}
           <div className="mb-3 space-y-3">
-            <OrderCard key={today} today={today} streak={streakOf(ORDER_GAME.id)} />
+            <OrderCard key={today} today={today} streak={streakOf(ORDER_GAME.id, orderPlays(plays))} />
             <DailysCard today={today} games={list} plays={plays} />
           </div>
           <ul className="space-y-2">

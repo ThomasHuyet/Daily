@@ -5,7 +5,7 @@ import { db, type Play } from '../games/db'
 import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../games/stats'
 import { formatDayLong, dayOf, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
-import { ORDER_GAME } from '../order/puzzle'
+import { ORDER_GAME, orderPlays } from '../order/levels'
 import { perfectGames } from '../order/store'
 import { useFavorites, useGames } from '../settings/settings'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
@@ -157,7 +157,7 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
 
 /** Jeu maison : montré dès la première partie. */
 function OrderStatsCard({ plays, today }: { plays: readonly Play[]; today: Day }) {
-  const stats = gameStats(plays, ORDER_GAME.id, today)
+  const stats = gameStats(orderPlays(plays), ORDER_GAME.id, today)
   if (stats.daysPlayed === 0) return null
   return (
     <Card>

@@ -5,25 +5,31 @@ import { playId } from '../games/plays'
 import { formatMonthDay, type Day } from '../lib/days'
 import { share } from '../packet/share'
 import { Card, Icon, Streak, ui } from '../ui/components'
-import { checkOrder, EVENT_COUNT, ORDER_GAME, scoreOf, shareText, solution, verdict, yearLabel } from './puzzle'
+import { LEVELS, ORDER_GAME, type Level, type LevelId } from './levels'
+import { checkOrder, scoreOf, shareText, solution, verdict, yearLabel } from './puzzle'
 import { SortableEvents } from './SortableEvents'
-import { loadPuzzle, preparePuzzle, submitOrder, type Puzzle } from './store'
+import { loadPuzzle, preparePuzzles, submitOrder, type Puzzle } from './store'
 
-type Status = 'loading' | 'ready' | 'none' | 'error'
+type Status = 'loading' | 'done' | 'error'
 
 /** « Remets dans l'ordre », en tête de la page Jeux. */
 export function OrderCard({ today, streak }: { today: Day; streak: number }) {
-  // `undefined` pendant la lecture de la base, `null` s'il n'y a rien.
-  const puzzle = useLiveQuery(() => loadPuzzle(db, today), [today])
-  const play = useLiveQuery(async () => (await db.plays.get(playId(today, ORDER_GAME.id))) ?? null, [today])
+  // `undefined` pendant la lecture de la base ; `null` pour une partie pas encore prête ou pas encore jouée.
+  const games = useLiveQuery(
+    () => Promise.all(LEVELS.map(async (level) => ({ level, puzzle: await loadPuzzle(db, today, level), play: (await db.plays.get(playId(today, level.gameId))) ?? null }))),
+    [today],
+  )
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
-  const [justPlayed, setJustPlayed] = useState(false)
+  const [levelId, setLevelId] = useState<LevelId>('facile')
+  /** Ordres en cours, gardés quand on passe d'un niveau à l'autre. */
+  const [orders, setOrders] = useState<Partial<Record<LevelId, number[]>>>({})
+  const [justPlayed, setJustPlayed] = useState<LevelId>()
 
   useEffect(() => {
     let current = true
-    preparePuzzle(db, today).then(
-      (ok) => current && setStatus(ok ? 'ready' : 'none'),
+    preparePuzzles(db, today).then(
+      () => current && setStatus('done'),
       () => current && setStatus('error'),
     )
     return () => {
@@ -31,7 +37,13 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
     }
   }, [today, attempt])
 
-  if (puzzle === undefined || play === undefined) return null
+  if (!games) return null
+
+  // Un niveau sans assez d'événements ce jour-là disparaît, sauf s'il a déjà été joué (sauvegarde importée).
+  const offered = games.filter(({ level, puzzle, play }) => level.id === 'facile' || play || puzzle?.events.length !== 0)
+  const game = offered.find(({ level }) => level.id === levelId) ?? offered[0]
+  if (!game) return null
+  const { level, puzzle, play } = game
 
   return (
     <Card tone="lilac">
@@ -39,16 +51,43 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
         <h2 className="text-[28px] leading-none font-extrabold tracking-tight">{ORDER_GAME.name}</h2>
         {streak > 0 && <Streak days={streak} label={`Série de ${ORDER_GAME.name}`} />}
       </div>
+      {offered.length > 1 && (
+        <div role="group" aria-label="Niveau de difficulté" className="mt-4 flex gap-1 rounded-2xl bg-surface-2 p-1">
+          {offered.map(({ level: l, play: done }) => (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={l.id === level.id}
+              onClick={() => setLevelId(l.id)}
+              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 font-semibold focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none ${l.id === level.id ? 'bg-accent text-on-accent' : ''}`}
+            >
+              {l.name}
+              {done && (
+                <>
+                  <Icon name="check" size={16} />
+                  <span className="sr-only">, joué</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
       {play ? (
-        <Result puzzle={puzzle} play={play} today={today} justPlayed={justPlayed} />
-      ) : puzzle ? (
+        <Result key={level.id} level={level} puzzle={puzzle} play={play} today={today} justPlayed={justPlayed === level.id} />
+      ) : puzzle && puzzle.events.length > 0 ? (
         <Board
+          key={level.id}
+          level={level}
           puzzle={puzzle}
+          order={orders[level.id] ?? puzzle.events.map((_, i) => i)}
+          onChange={(order) => setOrders({ ...orders, [level.id]: order })}
           onSubmit={(order) => {
-            setJustPlayed(true)
-            void submitOrder(db, today, order)
+            setJustPlayed(level.id)
+            void submitOrder(db, today, level, order)
           }}
         />
+      ) : puzzle ? (
+        <p className="mt-3">Pas assez d’événements pour jouer aujourd’hui. À demain !</p>
       ) : status === 'error' ? (
         <>
           <p className="mt-3">Impossible de charger les événements du jour. Vérifie ta connexion.</p>
@@ -65,19 +104,28 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
         </>
       ) : (
         <p className="mt-3" role="status">
-          {status === 'none' ? 'Pas assez d’événements pour jouer aujourd’hui. À demain !' : 'La partie du jour se prépare…'}
+          La partie du jour se prépare…
         </p>
       )}
     </Card>
   )
 }
 
-function Board({ puzzle, onSubmit }: { puzzle: Puzzle; onSubmit: (order: number[]) => void }) {
-  const [order, setOrder] = useState(() => puzzle.events.map((_, i) => i))
+interface BoardProps {
+  level: Level
+  puzzle: Puzzle
+  order: readonly number[]
+  onChange: (order: number[]) => void
+  onSubmit: (order: readonly number[]) => void
+}
+
+function Board({ level, puzzle, order, onChange, onSubmit }: BoardProps) {
   return (
     <>
-      <p className="mt-3 mb-3 leading-snug">Trois événements d’un {formatMonthDay(puzzle.day)}, du plus ancien au plus récent. Un seul essai.</p>
-      <SortableEvents events={puzzle.events} order={order} onChange={setOrder} />
+      <p className="mt-3 mb-3 leading-snug">
+        {level.intro(formatMonthDay(puzzle.day))}. Range-les du plus ancien au plus récent, en un seul essai.
+      </p>
+      <SortableEvents events={puzzle.events} order={order} onChange={onChange} />
       <button type="button" className={`mt-3 min-h-13 w-full text-lg ${ui.primary}`} onClick={() => onSubmit(order)}>
         Vérifier mon ordre
       </button>
@@ -86,14 +134,14 @@ function Board({ puzzle, onSubmit }: { puzzle: Puzzle; onSubmit: (order: number[
 }
 
 /** Après l'essai : le score et le partage. La réponse est ouverte tout de suite, puis repliée aux visites suivantes. */
-function Result({ puzzle, play, today, justPlayed }: { puzzle: Puzzle | null; play: Play; today: Day; justPlayed: boolean }) {
+function Result({ level, puzzle, play, today, justPlayed }: { level: Level; puzzle: Puzzle | null; play: Play; today: Day; justPlayed: boolean }) {
   const [message, setMessage] = useState('')
   // Après l'import d'une sauvegarde, le score est connu mais pas l'ordre donné.
   if (!puzzle?.answer) return <p className="mt-3">Déjà joué aujourd’hui : {play.result}. À demain !</p>
 
   const marks = checkOrder(puzzle.events, puzzle.answer)
   const score = scoreOf(marks)
-  const text = shareText(today, marks)
+  const text = shareText(today, level, marks)
 
   async function send() {
     const outcome = await share({ text })
@@ -103,7 +151,7 @@ function Result({ puzzle, play, today, justPlayed }: { puzzle: Puzzle | null; pl
   return (
     <>
       <p className="mt-3 text-lg font-semibold" role="status">
-        {score} sur {EVENT_COUNT}. {verdict(score)}
+        {score} sur {level.count}. {verdict(score, level.count)}
       </p>
       <details open={justPlayed} className="group mt-1">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium underline">La réponse</summary>
