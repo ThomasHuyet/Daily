@@ -5,6 +5,8 @@ import { db, type Play } from '../games/db'
 import { completeDays, gameStats, monthDays, streaks, type GameStats } from '../games/stats'
 import { formatDayLong, dayOf, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
+import { ORDER_GAME } from '../order/puzzle'
+import { perfectGames } from '../order/store'
 import { useFavorites, useGames } from '../settings/settings'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 
@@ -54,6 +56,7 @@ export function MePage() {
             Tes jeux
           </h2>
           {games.length === 0 && <p className="px-1 text-muted">Ajoute des jeux depuis la page Jeux pour voir tes statistiques.</p>}
+          <OrderStatsCard plays={plays} today={today} />
           {games.map((game, i) => (
             <GameStatsCard key={game.id} game={game} index={i} stats={gameStats(plays, game.id, today)} />
           ))}
@@ -149,6 +152,26 @@ function MonthCalendar({ today, complete, plays }: { today: Day; complete: Set<D
         })}
       </div>
     </div>
+  )
+}
+
+/** Jeu maison : montré dès la première partie. */
+function OrderStatsCard({ plays, today }: { plays: readonly Play[]; today: Day }) {
+  const stats = gameStats(plays, ORDER_GAME.id, today)
+  if (stats.daysPlayed === 0) return null
+  return (
+    <Card>
+      <div className="flex items-center gap-3">
+        <GameMark name={ORDER_GAME.name} index={3} />
+        <h3 className="flex-1 font-bold">{ORDER_GAME.name}</h3>
+        <Streak days={stats.streaks.current} label={`Série de ${ORDER_GAME.name}`} />
+      </div>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        <Stat label="Jours joués" value={stats.daysPlayed} />
+        <Stat label="Sans faute" value={perfectGames(plays)} />
+        <Stat label="Meilleure série" value={stats.streaks.best} unit="j" />
+      </div>
+    </Card>
   )
 }
 

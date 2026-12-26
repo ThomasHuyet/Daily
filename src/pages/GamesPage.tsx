@@ -9,6 +9,8 @@ import { MAX_RESULT_LENGTH } from '../games/result'
 import { streaks } from '../games/stats'
 import { DailysCard } from '../home/DailysCard'
 import { useToday } from '../lib/useToday'
+import { OrderCard } from '../order/OrderCard'
+import { ORDER_GAME } from '../order/puzzle'
 import { saveExtraGames, saveGames, useExtraGames, useGames } from '../settings/settings'
 import { GamesEditor } from '../ui/GamesEditor'
 import { TabBar } from '../ui/TabBar'
@@ -88,7 +90,9 @@ function DailyGames({ page }: { page: PageState }) {
         />
       ) : (
         <>
-          <div className="mb-3">
+          {/* La clé repart d'une carte neuve à minuit. */}
+          <div className="mb-3 space-y-3">
+            <OrderCard key={today} today={today} streak={streakOf(ORDER_GAME.id)} />
             <DailysCard today={today} games={list} plays={plays} />
           </div>
           <ul className="space-y-2">
