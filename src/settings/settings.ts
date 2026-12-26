@@ -4,6 +4,7 @@ import { DEFAULT_GAMES, type Game } from '../games/catalog'
 import { syncDayList } from '../games/dayLists'
 import { db as appDb, type DailyDB } from '../games/db'
 import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extras'
+import { replaceRetired } from '../games/retired'
 import { dayOf, type Day } from '../lib/days'
 import { headlineSchema, type Headline } from '../news/headline'
 import { DEFAULT_SOURCES, MEDIAS, TOPICS, type Topic } from '../news/sources'
@@ -27,7 +28,7 @@ export type TopicSetting = z.infer<typeof topicSettingSchema>
 
 export async function loadGames(db: DailyDB): Promise<Game[]> {
   const parsed = gamesSchema.safeParse((await db.settings.get('games'))?.value)
-  return parsed.success ? parsed.data : [...DEFAULT_GAMES]
+  return parsed.success ? replaceRetired(parsed.data) : [...DEFAULT_GAMES]
 }
 
 /** Enregistre la liste. Elle s'applique au jour en cours s'il n'est pas bouclé, jamais aux jours passés. */
@@ -49,7 +50,7 @@ export const EXTRA_KEYS = { free: 'freeGames', multi: 'multiGames' } as const sa
 export async function loadExtraGames(db: DailyDB, category: ExtraCategory): Promise<Game[]> {
   const parsed = gamesSchema.safeParse((await db.settings.get(EXTRA_KEYS[category]))?.value)
   if (!parsed.success) return [...DEFAULT_EXTRAS[category]]
-  return parsed.data.map((g) => EXTRA_CATALOG[category].find((c) => c.id === g.id) ?? g)
+  return replaceRetired(parsed.data).map((g) => EXTRA_CATALOG[category].find((c) => c.id === g.id) ?? g)
 }
 
 export async function saveExtraGames(db: DailyDB, category: ExtraCategory, games: Game[]): Promise<void> {
@@ -151,10 +152,10 @@ export function matchesKeywords(text: string, keywords: readonly string[]): bool
 }
 
 /** Identifiant d'un nouveau jeu, tiré de son nom et unique dans la liste. */
-export function newGameId(name: string, games: readonly Game[]): string {
+export function newGameId(name: string, takenIds: readonly string[]): string {
   const base = fold(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'jeu'
   let id = base
-  for (let i = 2; games.some((g) => g.id === id); i++) id = `${base}-${i}`
+  for (let i = 2; takenIds.includes(id); i++) id = `${base}-${i}`
   return id
 }
 

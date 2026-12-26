@@ -1,13 +1,11 @@
 import { useState } from 'react'
-import { CATALOG, type Game } from '../games/catalog'
-import { EXTRA_CATALOG } from '../games/extras'
+import type { Game } from '../games/catalog'
+import { RESERVED_IDS } from '../games/retired'
 import { gameSchema, newGameId } from '../settings/settings'
 import { Card, GameMark, Icon, ui } from './components'
 
 const iconButton = 'flex size-11 items-center justify-center rounded-xl text-fg hover:bg-surface-2 disabled:text-muted disabled:hover:bg-transparent'
-/** Tous les jeux connus de l'app : un jeu perso ne reprend jamais un de leurs identifiants. */
-const ALL_CATALOGS: readonly Game[] = [...CATALOG, ...EXTRA_CATALOG.free, ...EXTRA_CATALOG.multi]
-const catalogIds = new Set(ALL_CATALOGS.map((g) => g.id))
+const catalogIds = new Set(RESERVED_IDS)
 
 interface GamesEditorProps {
   games: Game[]
@@ -91,7 +89,7 @@ function CustomGameForm({ games, onAdd }: { games: Game[]; onAdd: (game: Game) =
   const custom = games.filter((g) => !catalogIds.has(g.id)).length
 
   function add() {
-    const candidate: Game = { id: newGameId(name, [...ALL_CATALOGS, ...games]), name, kind: '', url: url.trim() }
+    const candidate: Game = { id: newGameId(name, [...RESERVED_IDS, ...games.map((g) => g.id)]), name, kind: '', url: url.trim() }
     const parsed = gameSchema.safeParse(candidate)
     if (!parsed.success) return setError(parsed.error.issues[0]?.message)
     onAdd(parsed.data)
