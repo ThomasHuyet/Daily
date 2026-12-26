@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_POINT_LENGTH, MAX_POINTS } from './points.js'
 
 /** Un titre tel que la fonction serveur le renvoie à l'app. */
 export const headlineSchema = z.object({
@@ -11,6 +12,8 @@ export const headlineSchema = z.object({
   lang: z.enum(['fr', 'en']),
   /** Auteur, quand le flux le donne : les licences Creative Commons demandent de le citer. */
   author: z.string().max(120).optional(),
+  /** Phrases « L'essentiel » du média, mot pour mot, sans celles qui répètent l'introduction. */
+  points: z.array(z.string().min(1).max(MAX_POINT_LENGTH)).max(MAX_POINTS).optional(),
 })
 export type Headline = z.infer<typeof headlineSchema>
 

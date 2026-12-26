@@ -1,5 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
 import { headlineSchema, type Headline } from './headline.js'
+import { usefulPoints } from './points.js'
 import type { Feed } from './sources.js'
 
 const parser = new XMLParser({
@@ -46,6 +47,15 @@ function intro(html: string): string {
   return /<p[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1] ?? html
 }
 
+/** Phrases de l'encadré « L'essentiel », que The Conversation place en tête de ses articles. Vide sans cet encadré. */
+function keyPoints(html: string): string[] {
+  const box = /L.ESSENTIEL<\/strong>\s*<\/p>\s*<ul>([\s\S]*?)<\/ul>/.exec(html.slice(0, 6_000))?.[1]
+  if (!box) return []
+  // Gras, italique et liens sont retirés sans laisser d'espace : la phrase reste celle du média.
+  const inline = box.replace(/<\/?(?:strong|em|b|i|a|sub|sup)\b[^>]*>/gi, '')
+  return [...inline.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1] ?? '', 1_000))
+}
+
 function atomLink(value: unknown): string {
   const links = asArray(value as Record<string, string> | Record<string, string>[])
   const alternate = links.find((l) => typeof l === 'object' && (!l.rel || l.rel === 'alternate')) ?? links[0]
@@ -70,6 +80,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
       link: text(item.link) || text(item.guid),
       summary: text(item.description) || text(item['dc:description']),
       author: text(asArray(item['dc:creator'])[0]),
+      content: '',
       subjects: asArray(item['dc:subject']).map(text).join(', '),
       date: text(item.pubDate) || text(item['dc:date']),
     })),
@@ -78,6 +89,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
       link: atomLink(entry.link),
       summary: text(entry.summary) || text(entry.content),
       author: asArray(entry.author).map((a) => text(a?.name)).filter(Boolean).join(', '),
+      content: text(entry.content),
       subjects: '',
       date: text(entry.published) || text(entry.updated),
     })),
@@ -86,14 +98,18 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
   return raw.flatMap((item) => {
     if (feed.accepts && !feed.accepts(`${plain(item.title, 300)}, ${plain(item.subjects, 300)}`)) return []
     const date = new Date(item.date)
+    const title = plain(item.title, 300)
+    const summary = plain(intro(item.summary), 400)
+    const points = usefulPoints(keyPoints(item.content), title, summary)
     const parsed = headlineSchema.safeParse({
-      title: plain(item.title, 300),
+      title,
       link: item.link.trim(),
-      summary: plain(intro(item.summary), 400),
+      summary,
       publishedAt: Number.isNaN(date.getTime()) ? '' : date.toISOString(),
       source: feed.source,
       lang: feed.lang,
       author: authorName(item.author),
+      ...(points.length > 0 && { points }),
     })
     return parsed.success ? [parsed.data] : []
   })
