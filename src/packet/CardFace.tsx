@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { markRead } from '../news/store'
-import { isOneSided, otherView } from '../news/subjects'
+import { isOneSided, mediasOf } from '../news/subjects'
 import { useReference } from '../news/useSubjects'
 import { OtherView, SourceNote } from '../subjects/SourceNote'
 import { byline, othersTitle, sourceAndDate } from '../subjects/text'
@@ -29,10 +29,9 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
     case 'news': {
       const h = card.headline
       if (flipped) return <NewsBack card={card} onFlip={onFlip} />
-      const other = otherView(card.subject)
       return (
         <Face
-          label={card.label}
+          label={<span className="inline-block rounded-full bg-(--button) px-4 py-1.5 text-lg leading-snug font-bold">{card.topic ?? card.label}</span>}
           corner={
             <span className="-my-2 -mr-2">
               <DismissButton subject={card.subject} />
@@ -40,11 +39,16 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
           }
           actions={<FlipAndShare card={card} onFlip={onFlip} />}
         >
-          <Title text={h.title} />
-          {h.summary && <p className={`mt-5 text-2xl leading-[1.3] ${other ? 'line-clamp-3' : 'line-clamp-4'}`}>{h.summary}</p>}
-          <p className="mt-3">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
-          {/* La place manque sur un petit écran : avec un autre point de vue, la présentation du média reste au verso. */}
-          {other ? <OtherView subject={card.subject} /> : <SourceNote source={h.source} />}
+          {/* L'introduction n'est qu'au verso : le recto dit de quoi il s'agit et qui en parle. */}
+          <div className="flex min-h-full flex-col">
+            {card.topic && card.label !== card.topic && <p className="mt-3 text-[17px] font-medium">{card.label}</p>}
+            <Title text={h.title} />
+            <div className="mt-auto pt-6">
+              <p className="text-xl leading-snug font-semibold">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
+              <SourceNote source={h.source} named={mediasOf(card.subject.articles).length > 1} className="mt-1" />
+              <OtherView subject={card.subject} />
+            </div>
+          </div>
         </Face>
       )
     }
@@ -119,11 +123,11 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
 }
 
 /** Mise en page commune : le texte défile s'il est trop long pour l'écran, les boutons restent en bas. */
-function Face({ label, corner, children, actions }: { label: string; corner?: ReactNode; children: ReactNode; actions: ReactNode }) {
+function Face({ label, corner, children, actions }: { label: ReactNode; corner?: ReactNode; children: ReactNode; actions: ReactNode }) {
   return (
     <>
       <div className="flex shrink-0 items-center justify-between">
-        <p className="text-[17px] font-medium">{label}</p>
+        <div className="text-[17px] font-medium">{label}</div>
         {corner}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">{children}</div>
