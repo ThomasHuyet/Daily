@@ -42,6 +42,8 @@ const BASTA = 'Basta!'
 const GLOBAL_VOICES = 'Global Voices'
 const VIE_PUBLIQUE = 'Vie publique'
 const TAURILLON = 'Le Taurillon'
+const JUSTICE_INFO = 'JusticeInfo'
+const QUADRATURE = 'La Quadrature du Net'
 
 export interface Media {
   /** Nom affiché, et `source` de ses articles. */
@@ -72,15 +74,19 @@ export const MEDIAS: readonly Media[] = [
   { name: BASTA, family: 'independant', note: 'Média engagé : social, écologie, démocratie', engaged: true, use: 'gratuit' },
   { name: GLOBAL_VOICES, family: 'independant', note: 'Le monde raconté par ses habitants, traduit en français', use: 'commercial' },
   { name: TAURILLON, family: 'independant', note: 'Magazine des Jeunes Européens, pour une Europe fédérale', engaged: true, use: 'commercial' },
+  { name: JUSTICE_INFO, family: 'independant', note: 'Procès et réparations après les crimes de guerre', use: 'gratuit' },
+  { name: QUADRATURE, family: 'independant', note: 'Média engagé : association de défense des libertés en ligne', engaged: true, use: 'commercial' },
   { name: VIE_PUBLIQUE, family: 'public', note: 'Le site d’information de l’État', use: 'commercial' },
 ]
 
 export const mediaOf = (source: string) => MEDIAS.find((m) => m.name === source)
 
 /** Médias activés sur un nouvel appareil : tous acceptent d'être repris dans une app gratuite. */
-export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES, TAURILLON, VIE_PUBLIQUE]
+export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES, TAURILLON, JUSTICE_INFO, QUADRATURE, VIE_PUBLIQUE]
 /** Médias ouverts ajoutés le 26/12/2026 : activés aussi sur les appareils qui avaient déjà choisi leurs sources. */
 export const ADDED_SOURCES: readonly string[] = [TAURILLON, VIE_PUBLIQUE]
+/** Même chose pour les médias ajoutés après le retrait de ceux à usage personnel. */
+export const LATER_SOURCES: readonly string[] = [JUSTICE_INFO, QUADRATURE]
 
 /** Sections de The Conversation reprises (pas tout le site), avec leur sujet dans Daily. */
 const CONVERSATION_SECTIONS: readonly [section: string, topic: string][] = [
@@ -94,6 +100,17 @@ const CONVERSATION_SECTIONS: readonly [section: string, topic: string][] = [
   ['arts', 'culture'],
   ['histoire', 'culture'],
 ]
+
+/** Étiquettes de The Conversation reprises en plus des sections, pour la politique et la tech. */
+const CONVERSATION_TAGS: readonly [tag: string, topic: string][] = [
+  ['union-europeenne-ue-20281', 'politique-internationale'],
+  ['politique-21233', 'politique-france'],
+  ['numerique-20824', 'tech'],
+  ['reseaux-sociaux-20567', 'tech'],
+]
+
+/** Appels aux dons de La Quadrature du Net : ce ne sont pas des news. */
+const APPEAL = /\b(soutenez|soutenir|dons?)\b/i
 
 /**
  * Vie publique n'a qu'un flux pour tout. Chaque article va dans le premier thème dont un mot apparaît
@@ -114,10 +131,13 @@ export function topicOfPublicNews(text: string): string {
 
 export const FEEDS: readonly Feed[] = [
   ...CONVERSATION_SECTIONS.map(([section, topic]): Feed => ({ source: CONVERSATION, topic, lang: 'fr', url: `https://theconversation.com/fr/${section}/articles.atom` })),
+  ...CONVERSATION_TAGS.map(([tag, topic]): Feed => ({ source: CONVERSATION, topic, lang: 'fr', url: `https://theconversation.com/fr/topics/${tag}/articles.atom` })),
   { source: BASTA, topic: 'france', lang: 'fr', url: 'https://basta.media/spip.php?page=backend' },
   { source: GLOBAL_VOICES, topic: 'monde', lang: 'fr', url: 'https://fr.globalvoices.org/feed/' },
 
   { source: TAURILLON, topic: 'politique-internationale', lang: 'fr', url: 'https://www.taurillon.org/spip.php?page=backend' },
+  { source: JUSTICE_INFO, topic: 'politique-internationale', lang: 'fr', url: 'https://www.justiceinfo.net/fr/feed' },
+  { source: QUADRATURE, topic: 'tech', lang: 'fr', url: 'https://www.laquadrature.net/feed/', accepts: (text) => !APPEAL.test(text) },
   ...['france', ...VIE_PUBLIQUE_TOPICS.map(([topic]) => topic)].map(
     (topic): Feed => ({ source: VIE_PUBLIQUE, topic, lang: 'fr', url: 'https://www.vie-publique.fr/actualites-feeds.xml', accepts: (text) => topicOfPublicNews(text) === topic }),
   ),

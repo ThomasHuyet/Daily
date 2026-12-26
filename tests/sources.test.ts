@@ -3,7 +3,7 @@ import { parseFeed } from '../src/news/parse'
 import { AI_TOPIC, isAboutAi, DEFAULT_SOURCES, FEEDS, isCovered, MEDIAS, topicOfPublicNews, TOPICS, feedsOf } from '../src/news/sources'
 
 // Seuls les médias dont les conditions ont été vérifiées (fiche Daily du vault).
-const VERIFIED_HOSTS = ['theconversation.com', 'basta.media', 'fr.globalvoices.org', 'www.vie-publique.fr', 'www.taurillon.org']
+const VERIFIED_HOSTS = ['theconversation.com', 'basta.media', 'fr.globalvoices.org', 'www.vie-publique.fr', 'www.taurillon.org', 'www.justiceinfo.net', 'www.laquadrature.net']
 
 describe('sources des news', () => {
   it('ne lit que des flux https de médias vérifiés', () => {
@@ -46,6 +46,14 @@ describe('Thème Intelligence artificielle', () => {
   it('a besoin d’au moins un média choisi', () => {
     expect(isCovered(AI_TOPIC, DEFAULT_SOURCES)).toBe(true)
     expect(isCovered(AI_TOPIC, [])).toBe(false)
+  })
+})
+
+describe('La Quadrature du Net', () => {
+  it('garde les articles, sans les appels aux dons', () => {
+    const item = (title: string) => `<item><title>${title}</title><link>https://exemple.test/${encodeURIComponent(title)}</link><pubDate>Wed, 23 Dec 2026 12:00:00 +0000</pubDate><description>Intro fictive.</description></item>`
+    const xml = `<rss><channel>${item('Le chiffrement fictif')}${item('Bilan fictif – Soutenez-nous !')}</channel></rss>`
+    expect(FEEDS.filter((f) => f.source === 'La Quadrature du Net').flatMap((f) => parseFeed(xml, f).map((h) => h.title))).toEqual(['Le chiffrement fictif'])
   })
 })
 
