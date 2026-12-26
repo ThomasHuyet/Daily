@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { formatMonthDay, formatWeekday, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
+import { homeThemes } from '../news/profiles'
 import { WEEK } from '../news/store'
 import { useSubjects } from '../news/useSubjects'
 import { buildCards, summaryOf, type PacketCard } from '../packet/cards'
@@ -9,7 +10,7 @@ import { Deck } from '../packet/Deck'
 import { PacketGrid } from '../packet/PacketGrid'
 import type { Packet } from '../packet/store'
 import { usePacket, type PacketStatus } from '../packet/usePacket'
-import { useTodayCard } from '../settings/settings'
+import { useProfile, useTodayCard, useTopicSettings } from '../settings/settings'
 import { FACTS } from '../today/facts'
 import { pickOfDay } from '../today/pick'
 import { QUOTES } from '../today/quotes'
@@ -23,18 +24,21 @@ export function HomePage() {
   const today = useToday()
   const { packet, status } = usePacket(today)
   const shown = useTodayCard()
+  const profile = useProfile()
+  const topics = useTopicSettings()
   const subjects = useSubjects(WEEK)
   const cards = useMemo(() => {
-    if (packet === undefined || !shown) return null
+    if (packet === undefined || !shown || !profile || !topics) return null
     return buildCards({
       day: packet?.day ?? today,
       news: packet?.news ?? [],
+      themes: homeThemes(profile, topics.filter((t) => t.followed).map((t) => t.id)),
       subjects,
       events: packet?.events ?? [],
       quote: shown.quote ? pickOfDay(QUOTES, today) : undefined,
       fact: shown.fact ? pickOfDay(FACTS, today) : undefined,
     })
-  }, [packet, subjects, shown, today])
+  }, [packet, subjects, shown, profile, topics, today])
   if (!cards) return null
 
   // Tant que les news du jour arrivent, on n'ouvre pas un paquet qui changerait sous les yeux.

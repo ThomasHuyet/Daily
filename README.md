@@ -46,6 +46,7 @@ src/pages/       écrans : Aujourd'hui, News, Jeux, Moi, Réglages
 src/games/       jeux : liste par défaut, jeux non quotidiens (extras.ts, sans effet sur la journée), base locale (Dexie), jeux joués, liste de jeux de chaque jour, résultats collés, statistiques
 src/news/        news : thèmes, médias et flux autorisés, lecture RSS/Atom, stockage, regroupement par sujet
 src/subjects/    cartes et fiche d'un sujet
+                 profils de l'accueil : src/news/profiles.ts (thèmes et médias), src/packet/select.ts (choix des cinq cartes)
                  « Ça ne me plaît pas » : src/news/dismissed.ts (règles et bilan), src/packet/dismiss.ts (écarter, annuler)
 api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
 api/ephemeride.ts fonction serveur : événements d'un jour de l'année, lus sur Wikipédia (cache d'un jour)

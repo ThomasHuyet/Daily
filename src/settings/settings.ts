@@ -7,6 +7,7 @@ import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extr
 import { replaceRetired } from '../games/retired'
 import { dayOf, type Day } from '../lib/days'
 import { headlineSchema, type Headline } from '../news/headline'
+import type { ProfileChoice } from '../news/profiles'
 import { DEFAULT_SOURCES, MEDIAS, TOPICS, type Topic } from '../news/sources'
 
 export const gameSchema = z.object({
@@ -74,6 +75,18 @@ export async function loadTopicSettings(db: DailyDB): Promise<(Topic & TopicSett
 
 export async function saveTopicSettings(db: DailyDB, topics: TopicSetting[]): Promise<void> {
   await db.settings.put({ key: 'topics', value: topicSettingsSchema.parse(topics.map(({ id, followed, keywords }) => ({ id, followed, keywords }))) })
+}
+
+/** Profil de la page Aujourd'hui (voir src/news/profiles.ts). */
+export const profileSchema = z.object({ profiles: z.array(z.string().max(40)).max(10), topics: z.array(z.string().max(40)).max(20) })
+
+export async function loadProfile(db: DailyDB): Promise<ProfileChoice> {
+  const parsed = profileSchema.safeParse((await db.settings.get('profile'))?.value)
+  return parsed.success ? parsed.data : { profiles: [], topics: [] }
+}
+
+export async function saveProfile(db: DailyDB, choice: ProfileChoice): Promise<void> {
+  await db.settings.put({ key: 'profile', value: profileSchema.parse(choice) })
 }
 
 /** Médias choisis (« Choisir mes sources »). */
@@ -162,6 +175,7 @@ export function newGameId(name: string, takenIds: readonly string[]): string {
 export const useGames = () => useLiveQuery(() => loadGames(appDb), [])
 export const useExtraGames = (category: ExtraCategory) => useLiveQuery(() => loadExtraGames(appDb, category), [category])
 export const useTopicSettings = () => useLiveQuery(() => loadTopicSettings(appDb), [])
+export const useProfile = () => useLiveQuery(() => loadProfile(appDb), [])
 export const useSources = () => useLiveQuery(() => loadSources(appDb), [])
 export const useInterests = () => useLiveQuery(() => loadInterests(appDb), [])
 export const useTodayCard = () => useLiveQuery(() => loadTodayCard(appDb), [])

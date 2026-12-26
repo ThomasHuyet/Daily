@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { useToday } from '../lib/useToday'
+import { themesOf } from '../news/profiles'
 import { isCovered } from '../news/sources'
 import { KEEP_DAYS, markRead, topicsReadOn, WEEK } from '../news/store'
 import { pickCards, type Subject } from '../news/subjects'
@@ -16,6 +17,7 @@ import {
   saveInterests,
   useFavorites,
   useInterests,
+  useProfile,
   useSources,
   useTopicSettings,
   type Favorite,
@@ -26,6 +28,7 @@ import { SubjectPage } from '../subjects/SubjectPage'
 import { sourceAndDate } from '../subjects/text'
 import { Card, Icon, PageTitle, ui } from '../ui/components'
 import { FavoriteButton } from '../ui/FavoriteButton'
+import { ProfileEditor } from '../ui/ProfileEditor'
 import { SourcesEditor } from '../ui/SourcesEditor'
 import { TabBar } from '../ui/TabBar'
 import { TopicsEditor } from '../ui/TopicsEditor'
@@ -59,6 +62,7 @@ export function NewsPage() {
   const topics = useTopicSettings()
   const sources = useSources()
   const interests = useInterests()
+  const profile = useProfile()
   const favorites = useFavorites()
   const project = useProject(today)
   const link = params.get('sujet')
@@ -94,7 +98,7 @@ export function NewsPage() {
         >
           News
         </PageTitle>
-        {managing === 'sources' ? <SourcesEditor /> : <TopicsEditor />}
+        {managing === 'sources' ? <SourcesEditor /> : <ProfileAndTopics />}
       </>
     )
   }
@@ -129,10 +133,11 @@ export function NewsPage() {
           interesting &&
           topics &&
           sources &&
+          profile &&
           interests &&
           favorites && (
             <ThemesView
-              topics={topics.filter((t) => t.followed && isCovered(t.id, sources))}
+              topics={themesFirst(topics.filter((t) => t.followed && isCovered(t.id, sources)), themesOf(profile))}
               interests={interests}
               favorites={favorites}
               subjects={subjects}
@@ -160,6 +165,20 @@ export function NewsPage() {
       <button type="button" onClick={() => setParams({ vue: view, regler: 'sources' })} className={`${ui.onPage} mt-2.5 min-h-14 w-full rounded-[20px] text-lg`}>
         Choisir mes sources
       </button>
+    </>
+  )
+}
+
+/** Les thèmes du profil en tête, les autres ensuite, dans l'ordre choisi. */
+function themesFirst<T extends { id: string }>(topics: readonly T[], themes: readonly string[]): T[] {
+  return [...themes.flatMap((id) => topics.find((t) => t.id === id) ?? []), ...topics.filter((t) => !themes.includes(t.id))]
+}
+
+function ProfileAndTopics() {
+  return (
+    <>
+      <ProfileEditor />
+      <TopicsEditor />
     </>
   )
 }
@@ -200,7 +219,7 @@ function ThemesView({ topics, interests, favorites, subjects, interesting, proje
         <FavoritesRow favorites={favorites} />
       </Row>
       <button type="button" onClick={onManage} className={`${ui.onPage} min-h-14 w-full rounded-[20px] text-lg`}>
-        Choisir mes thèmes
+        Mon profil et mes thèmes
       </button>
     </div>
   )
