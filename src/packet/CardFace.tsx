@@ -43,6 +43,7 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
           <div className="flex min-h-full flex-col">
             {card.topic && card.label !== card.topic && <p className="mt-3 text-[17px] font-medium">{card.label}</p>}
             <Title text={h.title} />
+            <KeyPoints points={h.points} />
             <div className="mt-auto pt-6">
               <p className="text-xl leading-snug font-semibold">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
               <SourceNote source={h.source} named={mediasOf(card.subject.articles).length > 1} className="mt-1" />
@@ -138,6 +139,32 @@ function Face({ label, corner, children, actions }: { label: ReactNode; corner?:
 
 function Title({ text }: { text: string }) {
   return <h2 className={`mt-3 font-extrabold tracking-tight text-pretty [overflow-wrap:anywhere] ${titleSize(text.length)}`}>{text}</h2>
+}
+
+/**
+ * « À retenir » : autant de phrases entières que la carte peut en montrer, deux au plus, ou rien.
+ * Une phrase qui ne tient pas passe dans une colonne suivante, hors du cadre : elle n'est jamais coupée.
+ * Le premier élément, vide, permet à la première phrase de passer elle aussi hors du cadre.
+ */
+function KeyPoints({ points = [] }: { points?: readonly string[] }) {
+  if (points.length === 0) return null
+  return (
+    <div className="relative flex-1 overflow-hidden">
+      <ul aria-label="À retenir" className="absolute inset-0 flex flex-col flex-wrap content-start">
+        <li aria-hidden className="h-px w-full" />
+        {points.slice(0, 2).map((point, i) => (
+          <li key={point} className={`w-full text-lg leading-snug ${i === 0 ? 'pt-5' : 'mt-2.5 border-t border-line pt-2.5'}`}>
+            {i === 0 && (
+              <span aria-hidden className="mb-1 block font-extrabold">
+                À retenir
+              </span>
+            )}
+            {point}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 function FlipAndShare({ card, onFlip, back = false }: { card: PacketCard; onFlip: () => void; back?: boolean }) {

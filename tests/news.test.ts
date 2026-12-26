@@ -5,6 +5,7 @@ import { openDb, type DailyDB } from '../src/games/db'
 import { recentHeadlines } from '../src/news/edition'
 import type { Headline } from '../src/news/headline'
 import { parseFeed } from '../src/news/parse'
+import { usefulPoints } from '../src/news/points'
 import { needsRefresh, purgeOld, refreshTopic } from '../src/news/store'
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
@@ -35,6 +36,22 @@ describe('lecture des flux', () => {
 
   it('lit un flux Atom', () => {
     expect(parseFeed(fixture('atom.xml'), feed)).toMatchObject([{ title: 'Une entrée Atom', link: 'https://atom.example/entree', publishedAt: '2026-12-17T10:00:00.000Z' }])
+  })
+
+  it('garde les phrases « L’essentiel » du flux Atom, sans le HTML ni ce qui répète l’introduction', () => {
+    const box = '<hr><p><strong>L’ESSENTIEL</strong></p><ul><li><p><strong>Une rivière fictive déborde chaque hiver.</strong></p></li><li><p><strong>Le barrage <em>fictif</em>, construit en 1962, retient douze millions de litres.</strong></p></li></ul><p>Texte</p><ul><li>Autre liste</li></ul>'
+    const entry = (content: string) =>
+      `<feed><entry><title>La rivière fictive déborde</title><link href="https://media.example/a"/><summary>Chaque hiver, une rivière fictive déborde.</summary><published>2026-12-17T10:00:00Z</published><content type="html">${content.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</content></entry></feed>`
+    expect(parseFeed(entry(box), feed)[0]?.points).toEqual(['Le barrage fictif, construit en 1962, retient douze millions de litres.'])
+    expect(parseFeed(entry('<p>Texte</p><ul><li>Autre liste</li></ul>'), feed)[0]).not.toHaveProperty('points')
+  })
+
+  it('écarte une phrase trop longue, ou qui renvoie à une phrase écartée', () => {
+    const first = 'Le barrage retient douze millions de litres.'
+    const linked = 'Pourtant, les habitants manquent toujours d’eau potable.'
+    expect(usefulPoints([first, linked], 'Titre', '')).toEqual([first, linked])
+    expect(usefulPoints([`${first} ${'x'.repeat(300)}`, linked], 'Titre', '')).toEqual([])
+    expect(usefulPoints(['L’ampleur de ce phénomène inquiète les chercheurs.', first], 'Titre', '')).toEqual([first])
   })
 
   it('renvoie une liste vide pour un document qui n’est pas un flux', () => {
