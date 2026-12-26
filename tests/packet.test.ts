@@ -28,9 +28,8 @@ describe('choix des news du paquet', () => {
     expect(titles(selectNews(list, { now, topics }))).toEqual(['Une tempête fictive traverse la Bretagne', 'Accord fictif', 'Puce fictive'])
   })
 
-  it('écarte les médias pour abonnés, les articles en anglais, les directs et les thèmes non suivis', () => {
+  it('écarte les articles en anglais, les directs et les thèmes non suivis', () => {
     const list = [
-      news('france', 'Réservé', 1, { source: 'Le Monde' }),
       news('monde', 'English title', 1, { lang: 'en' }),
       news('sport', 'DIRECT. Match fictif', 1),
       news('cuisine', 'Pas suivi', 1),

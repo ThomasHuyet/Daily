@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { exportBackup, importBackup, readBackup, type Backup } from '../settings/backup'
+import { MEDIAS } from '../news/sources'
 import { saveTodayCard, useTodayCard } from '../settings/settings'
 import { setTheme, THEME_CHOICES, useThemeChoice } from '../settings/theme'
 import { Card, PageTitle, ui } from '../ui/components'
@@ -72,8 +73,8 @@ function About() {
     <Card>
       <h2 className="mb-1 font-bold">À propos</h2>
       <p className="text-sm text-fg-soft">
-        Daily ouvre chaque jeu sur son site officiel et lit les titres de franceinfo, Le Monde, BBC News et The Guardian dans leurs flux RSS publics, pour un usage
-        personnel. Les articles se lisent sur le site du média.
+        Daily ouvre chaque jeu sur son site officiel. Les titres et les introductions des news viennent des flux publics de médias qui permettent de les reprendre :{' '}
+        {MEDIAS.map((m) => m.name).join(', ')}. Les articles se lisent sur le site du média.
       </p>
       <p className="mt-2 text-xs text-muted">Tes données restent sur cet appareil.</p>
     </Card>
