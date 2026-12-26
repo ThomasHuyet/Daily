@@ -5,6 +5,7 @@ import { MePage } from './pages/MePage'
 import { NewsPage } from './pages/NewsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { WelcomePage } from './pages/WelcomePage'
 import { Icon } from './ui/components'
 import { DismissProvider } from './ui/DismissProvider'
 
@@ -55,6 +56,7 @@ export function App() {
             <Route path="news" element={<NewsPage />} />
             <Route path="moi" element={<MePage />} />
             <Route path="reglages" element={<SettingsPage />} />
+            <Route path="bienvenue" element={<WelcomePage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </DismissProvider>
