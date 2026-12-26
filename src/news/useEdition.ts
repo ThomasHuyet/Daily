@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
-import { db } from '../games/db'
+import { db, type DailyDB } from '../games/db'
 import type { Day } from '../lib/days'
 import { loadTopicSettings } from '../settings/settings'
 import { needsRefresh, purgeOld, refreshTopic } from './store'
 
 export type EditionStatus = 'idle' | 'loading' | 'error'
+
+/** Lit les flux des sujets suivis, une fois par jour ou à la demande. Renvoie faux si le serveur n'a pas répondu pour l'un d'eux. */
+export async function loadEdition(db: DailyDB, today: Day, force = false): Promise<boolean> {
+  await purgeOld(db, today)
+  const topics = []
+  const followed = (await loadTopicSettings(db)).filter((t) => t.followed)
+  for (const t of followed) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
+  const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
+  return results.every((r) => r.status === 'fulfilled')
+}
 
 /** Prépare l'édition du jour à la première ouverture, et permet de la relire à la demande. */
 export function useEdition(today: Day) {
@@ -12,12 +22,7 @@ export function useEdition(today: Day) {
 
   async function load(force: boolean) {
     setStatus('loading')
-    await purgeOld(db, today)
-    const topics = []
-    const followed = (await loadTopicSettings(db)).filter((t) => t.followed)
-    for (const t of followed) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
-    const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
-    setStatus(results.some((r) => r.status === 'rejected') ? 'error' : 'idle')
+    setStatus((await loadEdition(db, today, force)) ? 'idle' : 'error')
   }
 
   useEffect(() => {

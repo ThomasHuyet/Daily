@@ -20,13 +20,14 @@ export async function needsRefresh(db: DailyDB, topic: string, today: Day): Prom
 }
 
 /**
- * Lit les flux du sujet et enregistre les titres des dernières 24 h.
+ * Lit les flux du sujet et enregistre les titres des 7 derniers jours : la page News montre
+ * ceux des dernières 24 h, le paquet du jour pioche dans la semaine.
  * Un titre déjà connu garde son état « lu » et le jour de sa lecture.
  */
 export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date()): Promise<void> {
   const response = await fetcher(topic)
   const today = dayOf(now)
-  const headlines = recentHeadlines(response.headlines, now)
+  const headlines = recentHeadlines(response.headlines, now, KEEP_DAYS)
   await db.transaction('rw', db.headlines, db.editions, async () => {
     for (const h of headlines) {
       const id = `${topic}:${h.link}`

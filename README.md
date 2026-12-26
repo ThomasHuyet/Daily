@@ -6,7 +6,7 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; la première apporte le style, le menu à quatre pages et la page Moi. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (news non lues, citation, geste utile, jeux du jour), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (fonction serveur RSS, newsletter par sujet ; aucun média branché tant que leurs conditions ne sont pas vérifiées). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
+Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi et le paquet du jour. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (fonction serveur RSS, newsletter par sujet ; aucun média branché tant que leurs conditions ne sont pas vérifiées). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Ultron/Projets/Daily/`.
 
@@ -46,7 +46,10 @@ src/pages/       écrans : Aujourd'hui, News, Jeux, Moi, Réglages
 src/games/       jeux : liste par défaut, jeux non quotidiens (extras.ts, sans effet sur la journée), base locale (Dexie), jeux joués, liste de jeux de chaque jour, résultats collés, statistiques
 src/news/        news : sujets et flux autorisés, lecture RSS/Atom, édition du jour, stockage
 api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
-src/home/        bloc « Tes jeux du jour » de la page Aujourd'hui : jeux restants, ouverture de tous les jeux d'un coup
+api/ephemeride.ts fonction serveur : événements d'un jour de l'année, lus sur Wikipédia (cache d'un jour)
+src/packet/      paquet du jour : choix des cartes, pile à glisser, « Tout voir », partage
+src/events/      « Ce jour-là » : lecture et choix des événements
+src/home/        bloc « Tes jeux du jour » de la page Jeux : jeux restants, ouverture de tous les jeux d'un coup
 src/today/       cartes du jour : citations et gestes utiles sourcés, choix selon la date
 src/settings/    réglages (jeux, sujets, mots-clés) et sauvegarde JSON
 src/ui/          composants communs

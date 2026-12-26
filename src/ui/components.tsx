@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
 
 /** Couleurs de carte (voir src/index.css). Sans couleur, la carte est blanche, ou vert foncé en thème sombre. */
-export type Tone = 'yellow' | 'sky' | 'pink' | 'lilac' | 'orange' | 'lime'
-const TONES: Record<Tone, string> = {
+export type Tone = 'yellow' | 'sky' | 'pink' | 'lilac' | 'orange' | 'lime' | 'white' | 'forest' | 'ink'
+export const TONES: Record<Tone, string> = {
   yellow: 'tone-yellow',
   sky: 'tone-sky',
   pink: 'tone-pink',
   lilac: 'tone-lilac',
   orange: 'tone-orange',
   lime: 'tone-lime',
+  white: 'tone-white',
+  forest: 'tone-forest',
+  ink: 'tone-ink',
 }
 
 /** Carte de base ; `done` l'affiche en retrait (un jeu déjà fait, par exemple). */
@@ -58,7 +61,7 @@ export function GameMark({ name, index }: { name: string; index: number }) {
   )
 }
 
-type IconName = 'today' | 'me' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus'
+type IconName = 'today' | 'me' | 'games' | 'news' | 'gear' | 'flame' | 'check' | 'arrow' | 'edit' | 'up' | 'down' | 'close' | 'star' | 'refresh' | 'plus' | 'send' | 'back' | 'flip'
 
 const PATHS: Record<IconName, ReactNode> = {
   // Un paquet de cartes : la page Aujourd'hui.
@@ -97,6 +100,9 @@ const PATHS: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   star: <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z" />,
   refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
+  send: <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  flip: <path d="M4 9h13a4 4 0 0 1 0 8h-5M8 5L4 9l4 4" />,
   plus: <path d="M12 5v14M5 12h14" />,
 }
 

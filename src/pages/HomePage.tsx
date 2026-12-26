@@ -1,129 +1,127 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { Link } from 'react-router'
-import type { Game } from '../games/catalog'
-import { db, type Play } from '../games/db'
-import { gameStats } from '../games/stats'
-import { dayOf, formatDayLong, type Day } from '../lib/days'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router'
+import { formatMonthDay, formatWeekday, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
-import { matchesKeywords, useGames, useTopicSettings } from '../settings/settings'
-import { markPlayed } from '../games/plays'
-import { dailys } from '../home/dailys'
-import { OpenGamesButton } from '../home/OpenGamesButton'
-import { lastDayHeadlines, topicsReadOn } from '../news/store'
-import { useEdition } from '../news/useEdition'
-import { TodayCard } from '../today/TodayCard'
-import { Card, GameMark, PageTitle, Streak, ui } from '../ui/components'
+import { buildCards, summaryOf, type PacketCard } from '../packet/cards'
+import { Deck } from '../packet/Deck'
+import { PacketGrid } from '../packet/PacketGrid'
+import type { Packet } from '../packet/store'
+import { usePacket, type PacketStatus } from '../packet/usePacket'
+import { useTodayCard } from '../settings/settings'
+import { FACTS } from '../today/facts'
+import { pickOfDay } from '../today/pick'
+import { QUOTES } from '../today/quotes'
+import { Icon, ui } from '../ui/components'
 
-/** Page Aujourd'hui : les news d'abord, puis la carte du jour et les jeux. */
+/**
+ * Page Aujourd'hui (spec V3) : le paquet du jour, une grande carte à la fois.
+ * Sur PC, la carte ouverte est à gauche et le reste du paquet à droite.
+ */
 export function HomePage() {
   const today = useToday()
-  const plays = useLiveQuery(() => db.plays.toArray(), [])
-  const games = useGames()
-  if (!plays || !games) return null
+  const { packet, status } = usePacket(today)
+  const shown = useTodayCard()
+  const cards = useMemo(() => {
+    if (packet === undefined || !shown) return null
+    return buildCards({
+      day: packet?.day ?? today,
+      news: packet?.news ?? [],
+      events: packet?.events ?? [],
+      quote: shown.quote ? pickOfDay(QUOTES, today) : undefined,
+      fact: shown.fact ? pickOfDay(FACTS, today) : undefined,
+    })
+  }, [packet, shown, today])
+  if (!cards) return null
+
+  // Tant que les news du jour arrivent, on n'ouvre pas un paquet qui changerait sous les yeux.
+  if (status === 'loading' && packet?.day !== today) {
+    return (
+      <>
+        <Header today={today} count={8} position={0} />
+        <p role="status" className="tone-yellow mx-auto flex min-h-[26rem] max-w-[27rem] items-end rounded-[34px] bg-surface p-6 text-5xl leading-[0.95] font-extrabold tracking-tight">
+          Ton paquet du jour se prépare…
+        </p>
+      </>
+    )
+  }
+  return <PacketView today={today} cards={cards} packet={packet ?? null} status={status} />
+}
+
+function PacketView({ today, cards, packet, status }: { today: Day; cards: readonly PacketCard[]; packet: Packet | null; status: PacketStatus }) {
+  const [params, setParams] = useSearchParams()
+  const index = Math.min(Math.max(Number.parseInt(params.get('carte') ?? '1', 10) || 1, 1), cards.length) - 1
+  const all = params.get('vue') === 'tout'
+  const active = cards[index]
+  const rest = cards.filter((c) => c !== active)
+  const open = (i: number) => setParams(i === 0 ? {} : { carte: String(i + 1) }, { replace: true })
+  // La dernière carte invite à jouer : elle ne compte pas dans le paquet.
+  const count = cards.length - 1
+
+  let note = ''
+  if (packet && packet.day !== today) note = `Pas de connexion aux news : voici ton paquet du ${formatMonthDay(packet.day)}.`
+  else if (!packet?.news.length) note = status === 'error' ? 'Impossible de charger les news. Vérifie ta connexion puis rouvre Daily.' : 'Pas de news pour tes sujets aujourd’hui.'
 
   return (
-    <>
-      <PageTitle subtitle={formatDayLong(dayOf())}>Aujourd’hui</PageTitle>
-      <div className="space-y-3">
-        <UnreadNews />
-        <TodayCard today={today} />
-        <DailysCard today={today} games={games} plays={plays} />
+    <div className="lg:grid lg:grid-cols-[26.875rem_minmax(0,1fr)] lg:gap-7">
+      {/* overflow-x-clip : la carte précédente, sortie à gauche, ne dépasse ni sur le menu ni de l'écran. */}
+      <div className={`-mx-4 overflow-x-clip px-4 ${all ? 'hidden lg:block' : ''}`}>
+        <div className="mx-auto max-w-[27rem]">
+          <Header today={today} count={count} position={index} />
+          {note && <p className="mb-3 font-medium text-muted">{note}</p>}
+          <Deck cards={cards} index={index} onMove={open} />
+          <p className="sr-only" aria-live="polite">
+            {active && (index < count ? `Carte ${index + 1} sur ${count} : ${summaryOf(active).title}` : summaryOf(active).title)}
+          </p>
+          <div className="mt-2.5 flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => open(index - 1)} disabled={index === 0} aria-label="Carte précédente" className={step}>
+                <Icon name="back" />
+              </button>
+              <button type="button" onClick={() => open(index + 1)} disabled={index === count} className={`${step} gap-1`}>
+                <span className="lg:hidden">{index === 0 ? 'Glisse pour la suite' : 'Suivante'}</span>
+                <span className="hidden lg:inline">Carte suivante</span>
+                <span className="rotate-180">
+                  <Icon name="back" />
+                </span>
+              </button>
+            </div>
+            <button type="button" onClick={() => setParams({ ...(index > 0 && { carte: String(index + 1) }), vue: 'tout' })} className={`${ui.onPage} lg:hidden`}>
+              Tout voir
+            </button>
+          </div>
+        </div>
       </div>
-    </>
+      <section className={all ? '' : 'hidden lg:block'} aria-labelledby="reste-titre">
+        <div className="mb-3.5 flex min-h-11 items-center justify-between gap-3">
+          <h2 id="reste-titre" className="text-2xl font-extrabold lg:text-lg lg:font-medium">
+            Le reste du paquet
+          </h2>
+          <button type="button" onClick={() => open(index)} className={`${ui.onPage} lg:hidden`}>
+            Une par une
+          </button>
+        </div>
+        <PacketGrid cards={rest} onOpen={(card) => open(cards.indexOf(card))} />
+      </section>
+    </div>
   )
 }
 
-/** Bloc « Daily's » : les jeux du jour en un appui, et les sujets de news lus. */
-function DailysCard({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
-  // Prépare l'édition du jour dès cette page, pour la carte « News non lues » (une fois par jour).
-  useEdition(today)
-  const topicsRead = useLiveQuery(() => topicsReadOn(db, today), [today])
-  if (topicsRead === undefined) return null
+const step =
+  'flex min-h-11 min-w-11 items-center justify-center rounded-xl px-1 font-medium hover:bg-surface focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-35 disabled:hover:bg-transparent'
 
-  const { gamesDone, gamesTotal, remaining, ratio } = dailys(games, plays, today)
-  const done = remaining.length === 0
-  const gamesSummary = `${gamesDone}/${gamesTotal} jeux`
-  const newsSummary = topicsRead === 0 ? 'Pas encore de news lues' : `${topicsRead} sujet${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui`
-  const percent = Math.round(ratio * 100)
-
+/** Nom de l'app, date, et une barre par carte. */
+function Header({ today, count, position }: { today: Day; count: number; position: number }) {
   return (
-    <Card done={done}>
-      <h2 className="text-2xl font-extrabold tracking-tight">Tes jeux du jour</h2>
-      <p className="text-sm font-medium text-muted">
-        {gamesSummary}. {newsSummary}.
-      </p>
-      <div
-        className="mt-3 h-3 overflow-hidden rounded-full bg-line"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-label="Jeux du jour faits"
-        aria-valuetext={gamesSummary}
-      >
-        <span className={`block h-full rounded-full transition-[width] ${done ? 'bg-mint' : 'bg-accent'}`} style={{ width: `${percent}%` }} />
+    <header className="mx-auto mb-3.5 max-w-[27rem] px-1 lg:mb-3.5">
+      <div className="flex items-baseline justify-between gap-4 lg:min-h-8">
+        <h1 className="text-2xl font-extrabold lg:sr-only">Daily</h1>
+        <p className="font-medium first-letter:uppercase lg:text-lg">{formatWeekday(today)}</p>
       </div>
-
-      {done ? (
-        <DayDone today={today} games={games} plays={plays} />
-      ) : (
-        // Même règle que sur la page Jeux : un jeu ouvert passe en « fait ».
-        <OpenGamesButton remaining={remaining} total={gamesTotal} onOpened={(game) => void markPlayed(db, game.id, today)} />
-      )}
-    </Card>
-  )
-}
-
-/** Fin de journée : un message et la série de chaque jeu. */
-function DayDone({ today, games, plays }: { today: Day; games: readonly Game[]; plays: readonly Play[] }) {
-  return (
-    <>
-      <p className="mt-3 font-semibold text-mint">{games.length === 0 ? 'Ajoute des jeux depuis la page Jeux pour lancer ta journée.' : 'Journée bouclée : tous les jeux sont faits. À demain !'}</p>
-      {games.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Séries par jeu">
-          {games.map((game, i) => (
-            <li key={game.id} className="flex items-center gap-2 rounded-xl bg-surface-2 py-1 pr-3 pl-1">
-              <GameMark name={game.name} index={i} />
-              <span className="text-sm font-medium">{game.name}</span>
-              <Streak days={gameStats(plays, game.id, today).streaks.current} label={`Série de ${game.name}`} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
-  )
-}
-
-/** Titres non lus des dernières 24 h, par sujet. */
-function UnreadNews() {
-  const all = useLiveQuery(async () => (await lastDayHeadlines(db)).filter((h) => !h.read), [])
-  const topics = useTopicSettings()
-  if (!all || !topics) return null
-  const followed = topics.filter((t) => t.followed)
-  const unread = all.filter((h) => followed.some((t) => t.id === h.topic && matchesKeywords(`${h.title} ${h.summary}`, t.keywords)))
-  const byTopic = followed.map((t) => ({ ...t, count: unread.filter((h) => h.topic === t.id).length }))
-  return (
-    <Card tone="yellow">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-2xl font-extrabold tracking-tight">News non lues</h2>
-        <Link to="/news" className={ui.link}>
-          Lire les news
-        </Link>
+      <div role="img" aria-label={position < count ? `Carte ${position + 1} sur ${count}` : 'Paquet fini'} className="mt-3 flex gap-[5px]">
+        {Array.from({ length: count }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= position ? 'bg-fg' : 'bg-line'}`} />
+        ))}
       </div>
-      {unread.length === 0 ? (
-        <p className="mt-1 text-sm text-muted">Rien de nouveau, ou l’édition du jour n’est pas encore chargée.</p>
-      ) : (
-        <ul className="mt-2 grid grid-cols-2 gap-2 text-sm">
-          {byTopic.map((t) => (
-            <li key={t.id}>
-              <Link to={`/news?onglet=${t.id}`} className="flex min-h-11 items-center justify-between rounded-xl bg-surface-2 px-3 py-2 hover:bg-line">
-                <span className="text-fg-soft">{t.name}</span>
-                <span className="font-semibold">{t.count}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    </header>
   )
 }

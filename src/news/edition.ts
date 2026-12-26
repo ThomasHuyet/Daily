@@ -12,9 +12,9 @@ const key = (h: Headline) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 
-/** Titres des dernières 24 h, du plus récent au plus ancien, sans doublon. */
-export function recentHeadlines(headlines: readonly Headline[], now = new Date()): Headline[] {
-  const since = now.getTime() - DAY_MS
+/** Titres des dernières 24 h (ou des `days` derniers jours), du plus récent au plus ancien, sans doublon. */
+export function recentHeadlines(headlines: readonly Headline[], now = new Date(), days = 1): Headline[] {
+  const since = now.getTime() - days * DAY_MS
   const seenLinks = new Set<string>()
   const seenTitles = new Set<string>()
   return [...headlines]

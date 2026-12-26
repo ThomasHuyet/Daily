@@ -7,7 +7,7 @@ import { useToday } from '../lib/useToday'
 import { EDITION_SIZE } from '../news/edition'
 import type { Headline } from '../news/headline'
 import { FEEDS } from '../news/sources'
-import { lastDayHeadlines, markAllRead, markRead } from '../news/store'
+import { lastDayHeadlines, markAllRead, markRead, topicsReadOn } from '../news/store'
 import { useEdition } from '../news/useEdition'
 import {
   matchesKeywords,
@@ -34,6 +34,7 @@ export function NewsPage() {
   const { status, refresh } = useEdition(today)
   const recent = useLiveQuery(() => lastDayHeadlines(db), [])
   const editions = useLiveQuery(() => db.editions.toArray(), [])
+  const topicsRead = useLiveQuery(() => topicsReadOn(db, today), [today])
   const topics = useTopicSettings()
   const interests = useInterests()
   const favorites = useFavorites()
@@ -91,7 +92,7 @@ export function NewsPage() {
 
   return (
     <>
-      <PageTitle subtitle="Les titres des dernières 24 h" action={manage}>
+      <PageTitle subtitle={topicsRead ? `${topicsRead} sujet${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui` : 'Les titres des dernières 24 h'} action={manage}>
         News
       </PageTitle>
       <TabBar label="Sujets" panelId="panneau-news" tabs={tabs} current={current?.id} onSelect={select} />

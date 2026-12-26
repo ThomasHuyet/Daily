@@ -11,7 +11,7 @@ export interface Dailys {
   ratio: number
 }
 
-/** État du bloc « Tes jeux du jour » de la page Aujourd'hui. La journée est bouclée quand il ne reste aucun jeu. */
+/** État du bloc « Tes jeux du jour » de la page Jeux. La journée est bouclée quand il ne reste aucun jeu. */
 export function dailys(games: readonly Game[], plays: readonly Play[], today: Day): Dailys {
   const played = new Set(plays.filter((p) => p.day === today).map((p) => p.gameId))
   const remaining = games.filter((g) => !played.has(g.id))
