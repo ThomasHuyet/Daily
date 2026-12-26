@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { syncDayList } from '../games/dayLists'
 import type { DailyDB } from '../games/db'
 import { dayOf, type Day } from '../lib/days'
-import { favoritesSchema, gamesSchema, interestsSchema, loadGames, todayCardSchema, topicSettingsSchema } from './settings'
+import { EARLIER_SOURCES } from '../news/sources'
+import { favoritesSchema, gamesSchema, interestsSchema, loadGames, loadSources, sourcesSchema, todayCardSchema, topicSettingsSchema } from './settings'
 
 const playSchema = z.object({
   id: z.string().max(80),
@@ -33,6 +34,7 @@ export const backupSchema = z.object({
   freeGames: gamesSchema.optional(),
   multiGames: gamesSchema.optional(),
   topics: topicSettingsSchema.optional(),
+  sources: sourcesSchema.optional(),
   interests: interestsSchema.optional(),
   favorites: favoritesSchema.optional(),
   today: todayCardSchema.optional(),
@@ -55,6 +57,7 @@ export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backu
     freeGames: freeGames?.value,
     multiGames: multiGames?.value,
     topics: topics?.value,
+    sources: await loadSources(db),
     interests: interests?.value,
     favorites: favorites?.value,
     today: today?.value,
@@ -78,7 +81,7 @@ export function readBackup(text: string): { ok: true; backup: Backup } | { ok: f
  * Une ancienne sauvegarde ne contient pas la liste de chaque jour : seul le jour en cours est repris.
  */
 export async function importBackup(db: DailyDB, backup: Backup, today: Day = dayOf()): Promise<void> {
-  await db.transaction('rw', db.plays, db.days, db.settings, async () => {
+  await db.transaction('rw', db.plays, db.days, db.settings, db.editions, async () => {
     await db.plays.clear()
     await db.plays.bulkAdd(backup.plays)
     await db.days.clear()
@@ -88,6 +91,9 @@ export async function importBackup(db: DailyDB, backup: Backup, today: Day = day
     if (backup.freeGames) await db.settings.put({ key: 'freeGames', value: backup.freeGames })
     if (backup.multiGames) await db.settings.put({ key: 'multiGames', value: backup.multiGames })
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
+    // Une sauvegarde sans ce choix date d'avant : tous les médias gratuits d'alors étaient lus.
+    await db.settings.put({ key: 'sources', value: backup.sources ?? [...EARLIER_SOURCES] })
+    await db.editions.clear()
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
     if (backup.today) await db.settings.put({ key: 'today', value: backup.today })

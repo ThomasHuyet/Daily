@@ -11,6 +11,7 @@
 import { Dexie, type EntityTable } from 'dexie'
 import { dayOf, type Day } from '../lib/days'
 import type { Headline } from '../news/headline'
+import { EARLIER_SOURCES } from '../news/sources'
 import { DEFAULT_GAMES, type Game } from './catalog'
 import type { Score } from './result'
 
@@ -34,7 +35,7 @@ export interface DayList {
   gameIds: string[]
 }
 
-/** Un titre de news gardé 7 jours, pour la newsletter et le compte des non-lus. */
+/** Un titre de news gardé 31 jours, pour les pages Semaine et Mois. */
 export interface StoredHeadline extends Headline {
   /** `<sujet>:<lien>` : un même article n'est stocké qu'une fois par sujet. */
   id: string
@@ -93,6 +94,13 @@ export function openDb(name = 'daily'): DailyDB {
       const games = ((await tx.table('settings').get('games')) as { value: Game[] } | undefined)?.value ?? DEFAULT_GAMES
       await tx.table('days').put({ day, gameIds: games.map((g) => g.id) })
     })
+  // Version 5 : ajoute le choix des médias. Un appareil qui lisait déjà des news garde ses médias gratuits ;
+  // vider `editions` fait lire les nouveaux médias dès l'ouverture. Rien d'autre ne change.
+  db.version(5).upgrade(async (tx) => {
+    if ((await tx.table('editions').count()) === 0) return
+    await tx.table('settings').put({ key: 'sources', value: [...EARLIER_SOURCES] })
+    await tx.table('editions').clear()
+  })
   return db
 }
 

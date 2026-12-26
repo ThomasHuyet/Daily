@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { db } from '../games/db'
-import { saveTopicSettings, useTopicSettings, type TopicSetting } from '../settings/settings'
+import { isCovered } from '../news/sources'
+import { saveTopicSettings, useSources, useTopicSettings, type TopicSetting } from '../settings/settings'
 import { Card, Icon, ui } from './components'
 
 const iconButton = 'flex size-11 items-center justify-center rounded-xl text-fg hover:bg-surface-2 disabled:text-muted disabled:hover:bg-transparent'
 
-/** Sujets suivis et mots-clés. Ouvert par « Gérer » sur la page News. */
+/** Thèmes suivis et mots-clés. Ouvert par « Choisir mes thèmes » sur la page News. */
 export function TopicsEditor() {
   const topics = useTopicSettings()
-  if (!topics) return null
+  const sources = useSources()
+  if (!topics || !sources) return null
   const update = (id: string, patch: Partial<TopicSetting>) => void saveTopicSettings(db, topics.map((t) => (t.id === id ? { ...t, ...patch } : t)))
   const move = (i: number, delta: number) => {
     const next = [...topics]
@@ -19,9 +21,9 @@ export function TopicsEditor() {
 
   return (
     <Card>
-      <h2 className="mb-1 font-bold">Sujets suivis</h2>
+      <h2 className="mb-1 font-bold">Thèmes suivis</h2>
       <p className="mb-3 text-sm text-muted">
-        L’ordre est celui des onglets. Filtre facultatif par sujet : des mots-clés séparés par des virgules, et seuls les titres qui en contiennent un s’affichent.
+        L’ordre est celui des onglets. Filtre facultatif par thème : des mots-clés séparés par des virgules, et seuls les titres qui en contiennent un s’affichent.
       </p>
       <ul className="space-y-3">
         {topics.map((t, i) => (
@@ -29,7 +31,10 @@ export function TopicsEditor() {
             <div className="flex items-center gap-1">
               <label className="flex min-h-11 flex-1 items-center gap-3">
                 <input type="checkbox" checked={t.followed} onChange={(e) => update(t.id, { followed: e.target.checked })} className="size-5 accent-[var(--accent)]" />
-                <span className="font-bold">{t.name}</span>
+                <span className="font-bold">
+                  {t.name}
+                  {!isCovered(t.id, sources) && <span className="block text-sm font-normal text-muted">Aucune de tes sources n’en parle</span>}
+                </span>
               </label>
               <button type="button" className={iconButton} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Monter ${t.name}`}>
                 <Icon name="up" />
@@ -49,7 +54,6 @@ export function TopicsEditor() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-muted">Les médias s’ajoutent par une PR, après vérification de leurs conditions d’utilisation.</p>
     </Card>
   )
 }

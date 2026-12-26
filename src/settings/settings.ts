@@ -6,7 +6,7 @@ import { db as appDb, type DailyDB } from '../games/db'
 import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extras'
 import { dayOf, type Day } from '../lib/days'
 import { headlineSchema, type Headline } from '../news/headline'
-import { TOPICS, type Topic } from '../news/sources'
+import { DEFAULT_SOURCES, MEDIAS, TOPICS, type Topic } from '../news/sources'
 
 export const gameSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
@@ -75,6 +75,23 @@ export async function saveTopicSettings(db: DailyDB, topics: TopicSetting[]): Pr
   await db.settings.put({ key: 'topics', value: topicSettingsSchema.parse(topics.map(({ id, followed, keywords }) => ({ id, followed, keywords }))) })
 }
 
+/** Médias choisis (« Choisir mes sources »). */
+export const sourcesSchema = z.array(z.string().max(80)).max(50)
+
+export async function loadSources(db: DailyDB): Promise<string[]> {
+  const parsed = sourcesSchema.safeParse((await db.settings.get('sources'))?.value)
+  const chosen = parsed.success ? parsed.data : DEFAULT_SOURCES
+  return MEDIAS.map((m) => m.name).filter((name) => chosen.includes(name))
+}
+
+/** Enregistre le choix ; les flux seront relus au prochain chargement, avec les nouveaux médias. */
+export async function saveSources(db: DailyDB, sources: readonly string[]): Promise<void> {
+  await db.transaction('rw', db.settings, db.editions, async () => {
+    await db.settings.put({ key: 'sources', value: sourcesSchema.parse(sources) })
+    await db.editions.clear()
+  })
+}
+
 /** Intérêts : mots-clés cherchés dans tous les sujets (onglet « Mes intérêts »). */
 export const interestsSchema = z.array(z.string().trim().min(1).max(40)).max(20)
 
@@ -87,7 +104,7 @@ export async function saveInterests(db: DailyDB, interests: string[]): Promise<v
   await db.settings.put({ key: 'interests', value: interestsSchema.parse([...new Set(interests.map((k) => k.trim()).filter(Boolean))]) })
 }
 
-/** Un titre mis en favori : gardé jusqu'à ce qu'on le retire, au lieu des 7 jours des autres titres. */
+/** Un titre mis en favori : gardé jusqu'à ce qu'on le retire, au lieu des 31 jours des autres titres. */
 export const favoriteSchema = headlineSchema.omit({ summary: true }).extend({ savedAt: z.iso.datetime({ offset: true }) })
 export type Favorite = z.infer<typeof favoriteSchema>
 export const favoritesSchema = z.array(favoriteSchema).max(1000)
@@ -144,6 +161,7 @@ export function newGameId(name: string, games: readonly Game[]): string {
 export const useGames = () => useLiveQuery(() => loadGames(appDb), [])
 export const useExtraGames = (category: ExtraCategory) => useLiveQuery(() => loadExtraGames(appDb, category), [category])
 export const useTopicSettings = () => useLiveQuery(() => loadTopicSettings(appDb), [])
+export const useSources = () => useLiveQuery(() => loadSources(appDb), [])
 export const useInterests = () => useLiveQuery(() => loadInterests(appDb), [])
 export const useTodayCard = () => useLiveQuery(() => loadTodayCard(appDb), [])
 export const useFavorites = () => useLiveQuery(() => loadFavorites(appDb), [])

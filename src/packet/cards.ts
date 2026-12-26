@@ -1,6 +1,8 @@
 import type { HistoricEvent } from '../events/event'
 import type { StoredHeadline } from '../games/db'
 import { formatMonthDay, type Day } from '../lib/days'
+import { subjectOf, type Subject } from '../news/subjects'
+import { countAndMedias } from '../subjects/text'
 import type { Fact } from '../today/facts'
 import type { Quote } from '../today/quotes'
 import type { Tone } from '../ui/components'
@@ -12,28 +14,31 @@ interface Base {
   label: string
 }
 export type PacketCard = Base &
-  ({ kind: 'news'; headline: StoredHeadline } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'end' })
+  ({ kind: 'news'; headline: StoredHeadline; subject: Subject } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'end' })
 
 /** Couleurs de la maquette : jaune pour le sujet du jour, puis une par carte de la semaine. */
-const NEWS_TONES: readonly Tone[] = ['yellow', 'sky', 'pink', 'forest', 'lilac']
+export const NEWS_TONES: readonly Tone[] = ['yellow', 'sky', 'pink', 'forest', 'lilac']
 
 interface Content {
   /** Jour du paquet affiché. */
   day: Day
   news: readonly StoredHeadline[]
+  /** Sujets de la semaine : chaque carte y retrouve les autres articles du sien. */
+  subjects?: readonly Subject[]
   events: readonly HistoricEvent[]
   quote?: Quote
   fact?: Fact
 }
 
 /** Cartes du paquet, dans l'ordre de la spec. Ce qui manque est sauté : le paquet est plus court. */
-export function buildCards({ day, news, events, quote, fact }: Content): PacketCard[] {
+export function buildCards({ day, news, subjects = [], events, quote, fact }: Content): PacketCard[] {
   const cards: PacketCard[] = news.map((headline, i) => ({
     kind: 'news',
     id: headline.link,
     tone: NEWS_TONES[i % NEWS_TONES.length] ?? 'yellow',
     label: i === 0 ? 'Le sujet du jour' : 'La semaine',
     headline,
+    subject: subjectOf(subjects, headline),
   }))
   const [first, ...others] = events
   if (first) {
@@ -61,6 +66,9 @@ export function summaryOf(card: PacketCard): { title: string; source?: string } 
       return { title: 'C’est tout. On joue ?' }
   }
 }
+
+/** Ligne sous l'introduction : le nombre d'articles si le sujet en a plusieurs. */
+export const coverageOf = (subject: Subject) => (subject.articles.length > 1 ? countAndMedias(subject) : null)
 
 /** Ce que reçoit l'ami : le titre, la source et le lien vers la page d'origine. */
 export function shareOf(card: PacketCard): { text: string; url: string } | null {

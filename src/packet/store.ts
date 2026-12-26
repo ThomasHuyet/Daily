@@ -3,6 +3,7 @@ import { eventSchema, eventsResponseSchema, pickEvents, type HistoricEvent } fro
 import type { DailyDB, StoredHeadline } from '../games/db'
 import type { Day } from '../lib/days'
 import { headlineSchema } from '../news/headline'
+import { headlinesSince, WEEK } from '../news/store'
 import { loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { NEWS_CARDS, selectNews } from './select'
 
@@ -31,7 +32,7 @@ export async function preparePacket(db: DailyDB, today: Day, now = new Date()): 
     const current = saved?.day === today ? saved : null
     if (current?.news.length === NEWS_CARDS) return
     const topics = (await loadTopicSettings(db)).filter((t) => t.followed)
-    const headlines = (await db.headlines.toArray()).filter((h) => {
+    const headlines = (await headlinesSince(db, WEEK, now)).filter((h) => {
       const topic = topics.find((t) => t.id === h.topic)
       return !topic || matchesKeywords(`${h.title} ${h.summary}`, topic.keywords)
     })

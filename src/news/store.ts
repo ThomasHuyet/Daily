@@ -2,8 +2,11 @@ import { addDays, dayOf, type Day } from '../lib/days'
 import type { DailyDB, StoredHeadline } from '../games/db'
 import { recentHeadlines } from './edition'
 import { newsResponseSchema, type NewsResponse } from './headline'
+import { loadSources } from '../settings/settings'
 
-export const KEEP_DAYS = 7
+/** Un mois d'articles, pour l'onglet « Mois ». */
+export const KEEP_DAYS = 31
+export const WEEK = 7
 
 export type Fetcher = (topic: string) => Promise<NewsResponse>
 
@@ -20,25 +23,29 @@ export async function needsRefresh(db: DailyDB, topic: string, today: Day): Prom
 }
 
 /**
- * Lit les flux du sujet et enregistre les titres des 7 derniers jours : la page News montre
- * ceux des dernières 24 h, le paquet du jour pioche dans la semaine.
+ * Lit les flux du sujet et enregistre les titres du dernier mois publiés par les médias choisis.
  * Un titre déjà connu garde son état « lu » et le jour de sa lecture.
  */
 export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date()): Promise<void> {
   const response = await fetcher(topic)
   const today = dayOf(now)
-  const headlines = recentHeadlines(response.headlines, now, KEEP_DAYS)
+  const sources = await loadSources(db)
+  const headlines = recentHeadlines(
+    response.headlines.filter((h) => sources.includes(h.source)),
+    now,
+    KEEP_DAYS,
+  )
   await db.transaction('rw', db.headlines, db.editions, async () => {
     for (const h of headlines) {
       const id = `${topic}:${h.link}`
       const existing = await db.headlines.get(id)
       await db.headlines.put({ ...h, id, topic, day: existing?.day ?? today, read: existing?.read ?? false, readDay: existing?.readDay })
     }
-    await db.editions.put({ topic, day: today, fetchedAt: now.toISOString(), failed: response.failed })
+    await db.editions.put({ topic, day: today, fetchedAt: now.toISOString(), failed: response.failed.filter((name) => sources.includes(name)) })
   })
 }
 
-/** Efface les titres de plus de 7 jours. */
+/** Efface les titres de plus d'un mois. */
 export async function purgeOld(db: DailyDB, today: Day): Promise<void> {
   const limit = `${addDays(today, -KEEP_DAYS)}T00:00:00.000Z`
   await db.headlines.where('publishedAt').below(limit).delete()
@@ -75,8 +82,10 @@ export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
   return new Set(read.map((h) => h.topic)).size
 }
 
-/** Titres des dernières 24 h, du plus récent au plus ancien (à appeler dans useLiveQuery). */
-export function lastDayHeadlines(db: DailyDB) {
-  const since = new Date(Date.now() - 86_400_000).toISOString()
-  return db.headlines.where('publishedAt').aboveOrEqual(since).reverse().sortBy('publishedAt')
+/** Titres des `days` derniers jours, des médias choisis, du plus récent au plus ancien (à appeler dans useLiveQuery). */
+export async function headlinesSince(db: DailyDB, days: number, now = new Date()): Promise<StoredHeadline[]> {
+  const sources = await loadSources(db)
+  const since = new Date(now.getTime() - days * 86_400_000).toISOString()
+  const headlines = await db.headlines.where('publishedAt').aboveOrEqual(since).reverse().sortBy('publishedAt')
+  return headlines.filter((h) => sources.includes(h.source))
 }

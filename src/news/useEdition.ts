@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { db, type DailyDB } from '../games/db'
 import type { Day } from '../lib/days'
-import { loadTopicSettings } from '../settings/settings'
+import { loadSources, loadTopicSettings } from '../settings/settings'
+import { isCovered } from './sources'
 import { needsRefresh, purgeOld, refreshTopic } from './store'
 
 export type EditionStatus = 'idle' | 'loading' | 'error'
@@ -10,13 +11,14 @@ export type EditionStatus = 'idle' | 'loading' | 'error'
 export async function loadEdition(db: DailyDB, today: Day, force = false): Promise<boolean> {
   await purgeOld(db, today)
   const topics = []
-  const followed = (await loadTopicSettings(db)).filter((t) => t.followed)
+  const sources = await loadSources(db)
+  const followed = (await loadTopicSettings(db)).filter((t) => t.followed && isCovered(t.id, sources))
   for (const t of followed) if (force || (await needsRefresh(db, t.id, today))) topics.push(t.id)
   const results = await Promise.allSettled(topics.map((id) => refreshTopic(db, id)))
   return results.every((r) => r.status === 'fulfilled')
 }
 
-/** Prépare l'édition du jour à la première ouverture, et permet de la relire à la demande. */
+/** Prépare l'édition du jour à la première ouverture, et permet de la relire (`refresh`) ou de lire ce qui manque (`complete`). */
 export function useEdition(today: Day) {
   const [status, setStatus] = useState<EditionStatus>('idle')
 
@@ -32,5 +34,5 @@ export function useEdition(today: Day) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today])
 
-  return { status, refresh: () => load(true) }
+  return { status, refresh: () => load(true), complete: () => load(false) }
 }

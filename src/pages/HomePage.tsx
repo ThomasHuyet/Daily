@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { formatMonthDay, formatWeekday, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
+import { WEEK } from '../news/store'
+import { useSubjects } from '../news/useSubjects'
 import { buildCards, summaryOf, type PacketCard } from '../packet/cards'
 import { Deck } from '../packet/Deck'
 import { PacketGrid } from '../packet/PacketGrid'
@@ -21,16 +23,18 @@ export function HomePage() {
   const today = useToday()
   const { packet, status } = usePacket(today)
   const shown = useTodayCard()
+  const subjects = useSubjects(WEEK)
   const cards = useMemo(() => {
     if (packet === undefined || !shown) return null
     return buildCards({
       day: packet?.day ?? today,
       news: packet?.news ?? [],
+      subjects,
       events: packet?.events ?? [],
       quote: shown.quote ? pickOfDay(QUOTES, today) : undefined,
       fact: shown.fact ? pickOfDay(FACTS, today) : undefined,
     })
-  }, [packet, shown, today])
+  }, [packet, subjects, shown, today])
   if (!cards) return null
 
   // Tant que les news du jour arrivent, on n'ouvre pas un paquet qui changerait sous les yeux.

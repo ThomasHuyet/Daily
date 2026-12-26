@@ -1,14 +1,14 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { db } from '../games/db'
-import { dayOf, formatMonthDay } from '../lib/days'
-import type { Headline } from '../news/headline'
-import { lastDayHeadlines, markRead } from '../news/store'
-import { toggleFavorite, useFavorites } from '../settings/settings'
+import { dayOf } from '../lib/days'
+import { markRead } from '../news/store'
+import { isOneSided } from '../news/subjects'
+import { useReference } from '../news/useSubjects'
+import { othersTitle, sourceAndDate } from '../subjects/text'
+import { FavoriteButton } from '../ui/FavoriteButton'
 import { Icon, ui } from '../ui/components'
-import { shareOf, summaryOf, titleSize, type PacketCard } from './cards'
-import { isCardWorthy } from './select'
+import { coverageOf, shareOf, summaryOf, titleSize, type PacketCard } from './cards'
 import { share } from './share'
 
 const bigButton = 'min-h-14 flex-1 rounded-[20px] text-lg'
@@ -26,12 +26,12 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
   switch (card.kind) {
     case 'news': {
       const h = card.headline
-      if (flipped) return <NewsBack card={card} headline={h} topic={h.topic} onFlip={onFlip} />
+      if (flipped) return <NewsBack card={card} onFlip={onFlip} />
       return (
         <Face label={card.label} actions={<FlipAndShare card={card} onFlip={onFlip} />}>
           <Title text={h.title} />
           {h.summary && <p className="mt-5 line-clamp-5 text-2xl leading-[1.3]">{h.summary}</p>}
-          <p className="mt-3">{sourceAndDate(h)}</p>
+          <p className="mt-3">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
         </Face>
       )
     }
@@ -169,31 +169,18 @@ function ShareRow({ card, children }: { card: PacketCard; children: ReactNode })
   )
 }
 
-/** Verso d'une news : l'intro entière, l'article, et d'autres titres du même thème. */
-function NewsBack({ card, headline, topic, onFlip }: { card: PacketCard; headline: Headline; topic: string; onFlip: () => void }) {
-  const favorites = useFavorites()
-  const others = useLiveQuery(
-    async () => (await lastDayHeadlines(db)).filter((h) => h.topic === topic && h.link !== headline.link && isCardWorthy(h)).slice(0, 3),
-    [topic, headline.link],
-  )
-  const favorite = favorites?.some((f) => f.link === headline.link) ?? false
-  const read = (link: string) => void markRead(db, link, topic, dayOf())
+/** Verso d'une news : la fiche du sujet, avec l'intro entière, un repère et les articles des médias. */
+function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFlip: () => void }) {
+  const { headline, subject } = card
+  const reference = useReference(subject)
+  const others = subject.articles.slice(1)
 
   return (
     <Face
       label={sourceAndDate(headline)}
       corner={
         <span className="-my-2 -mr-2 flex">
-          <button
-            type="button"
-            onClick={() => void toggleFavorite(db, headline)}
-            aria-pressed={favorite}
-            aria-label={favorite ? 'Retirer des favoris' : 'Garder en favori'}
-            title={favorite ? 'Retirer des favoris' : 'Garder en favori'}
-            className="flex size-11 items-center justify-center rounded-xl"
-          >
-            <Icon name="star" size={24} filled={favorite} />
-          </button>
+          <FavoriteButton headline={headline} />
           <button type="button" onClick={onFlip} aria-label="Revenir au recto" title="Revenir au recto" className="flex size-11 items-center justify-center rounded-xl">
             <Icon name="flip" size={24} />
           </button>
@@ -201,7 +188,7 @@ function NewsBack({ card, headline, topic, onFlip }: { card: PacketCard; headlin
       }
       actions={
         <ShareRow card={card}>
-          <a href={headline.link} target="_blank" rel="noopener noreferrer" onClick={() => read(headline.link)} className={`${ui.primary} ${bigButton}`}>
+          <a href={headline.link} target="_blank" rel="noopener noreferrer" onClick={() => void markRead(db, headline.link, headline.topic, dayOf())} className={`${ui.primary} ${bigButton}`}>
             Lire l’article
           </a>
         </ShareRow>
@@ -209,14 +196,25 @@ function NewsBack({ card, headline, topic, onFlip }: { card: PacketCard; headlin
     >
       <h2 className="mt-3 text-[1.6rem] leading-[1.1] font-extrabold tracking-tight">{headline.title}</h2>
       {headline.summary && <p className="mt-3 text-lg leading-[1.38]">{headline.summary}</p>}
-      {others && others.length > 0 && (
+      {isOneSided(subject) && <p className="mt-3 font-semibold">Un seul point de vue disponible</p>}
+      {reference && (
         <section className="mt-5">
-          <h3 className="text-lg font-extrabold">Aussi dans l’actu</h3>
+          <h3 className="text-lg font-extrabold">{reference.title}</h3>
+          <p className="mt-1 leading-[1.38]">{reference.text}</p>
+          <a href={reference.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">
+            Lire sur Wikipédia (CC BY-SA)
+          </a>
+        </section>
+      )}
+      {others.length > 0 && (
+        <section className="mt-5">
+          <h3 className="text-lg font-extrabold">{othersTitle(others.length)}</h3>
           <ul className="mt-1 divide-y divide-line">
             {others.map((h) => (
               <li key={h.link}>
-                <a href={h.link} target="_blank" rel="noopener noreferrer" onClick={() => read(h.link)} className="block py-2.5 leading-snug font-medium hover:underline">
+                <a href={h.link} target="_blank" rel="noopener noreferrer" onClick={() => void markRead(db, h.link, h.topic, dayOf())} className="block py-2.5 leading-snug font-medium hover:underline">
                   {h.title}
+                  <span className="mt-0.5 block text-sm font-normal">{sourceAndDate(h)}</span>
                 </a>
               </li>
             ))}
@@ -226,5 +224,3 @@ function NewsBack({ card, headline, topic, onFlip }: { card: PacketCard; headlin
     </Face>
   )
 }
-
-const sourceAndDate = (h: Headline) => `${h.source}, ${formatMonthDay(dayOf(h.publishedAt))}`

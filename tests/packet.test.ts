@@ -12,7 +12,7 @@ const today = '2026-12-26'
 // Titres fictifs.
 const news = (topic: string, title: string, hoursAgo = 3, extra: Partial<StoredHeadline> = {}): StoredHeadline => {
   const link = `https://exemple.test/${encodeURIComponent(title)}`
-  return { id: `${topic}:${link}`, topic, title, link, summary: 'Intro', publishedAt: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), source: 'Média fictif', lang: 'fr', day: today, read: false, ...extra }
+  return { id: `${topic}:${link}`, topic, title, link, summary: 'Intro', publishedAt: new Date(now.getTime() - hoursAgo * 3_600_000).toISOString(), source: 'Basta!', lang: 'fr', day: today, read: false, ...extra }
 }
 const topics = ['france', 'monde', 'tech', 'sciences', 'sport']
 const titles = (list: StoredHeadline[]) => list.map((h) => h.title)
@@ -102,7 +102,7 @@ describe('cartes', () => {
   it('saute ce qui manque et finit par l’invitation à jouer', () => {
     const cards = buildCards({ day: today, news: [news('france', 'Une')], events: [] })
     expect(cards.map((c) => c.kind)).toEqual(['news', 'end'])
-    expect(shareOf(cards[0]!)).toEqual({ text: 'Une (Média fictif)', url: 'https://exemple.test/Une' })
+    expect(shareOf(cards[0]!)).toEqual({ text: 'Une (Basta!)', url: 'https://exemple.test/Une' })
     expect(shareOf(cards[1]!)).toBeNull()
   })
 })
