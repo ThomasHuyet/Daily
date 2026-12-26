@@ -3,7 +3,7 @@ import { syncDayList } from '../games/dayLists'
 import type { DailyDB } from '../games/db'
 import { dayOf, type Day } from '../lib/days'
 import { dismissedSchema } from '../news/dismissed'
-import { EARLIER_SOURCES } from '../news/sources'
+import { DEFAULT_SOURCES } from '../news/sources'
 import { favoritesSchema, gamesSchema, interestsSchema, loadGames, loadSources, profileSchema, sourcesSchema, todayCardSchema, topicSettingsSchema } from './settings'
 
 const playSchema = z.object({
@@ -96,8 +96,8 @@ export async function importBackup(db: DailyDB, backup: Backup, today: Day = day
     if (backup.freeGames) await db.settings.put({ key: 'freeGames', value: backup.freeGames })
     if (backup.multiGames) await db.settings.put({ key: 'multiGames', value: backup.multiGames })
     if (backup.topics) await db.settings.put({ key: 'topics', value: backup.topics })
-    // Une sauvegarde sans ce choix date d'avant : tous les médias gratuits d'alors étaient lus.
-    await db.settings.put({ key: 'sources', value: backup.sources ?? [...EARLIER_SOURCES] })
+    // Une sauvegarde sans ce choix date d'avant : les médias par défaut sont activés.
+    await db.settings.put({ key: 'sources', value: backup.sources ?? [...DEFAULT_SOURCES] })
     await db.editions.clear()
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })

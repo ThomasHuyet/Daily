@@ -66,7 +66,7 @@ describe('stockage des news', () => {
   })
 
   const now = new Date('2026-12-17T12:00:00Z')
-  const fetcher = vi.fn(async () => ({ topic: 'tech', headlines: [headline('Un', '2026-12-17T10:00:00.000Z')], failed: ['The Conversation', 'Le Monde'] }))
+  const fetcher = vi.fn(async () => ({ topic: 'tech', headlines: [headline('Un', '2026-12-17T10:00:00.000Z')], failed: ['The Conversation', 'Média retiré'] }))
 
   it('prépare une édition par jour et garde l’état « lu »', async () => {
     expect(await needsRefresh(db, 'tech', '2026-12-17')).toBe(true)

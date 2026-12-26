@@ -5,7 +5,7 @@ import { GET } from '../api/repere'
 import { openDb, type StoredHeadline } from '../src/games/db'
 import { parseFeed } from '../src/news/parse'
 import { isName, parseReference } from '../src/news/reference'
-import { DEFAULT_SOURCES, EARLIER_SOURCES } from '../src/news/sources'
+import { DEFAULT_SOURCES } from '../src/news/sources'
 import { groupSubjects, isAbout, isOneSided, nameToExplain, otherView, pickCards, subjectOf } from '../src/news/subjects'
 import { loadInterestSubjects, loadSubjects } from '../src/news/useSubjects'
 import { markRead, topicsReadOn } from '../src/news/store'
@@ -146,10 +146,11 @@ describe('choix des sources', () => {
   it('ne montre que les médias choisis, et relit les flux après un changement', async () => {
     const db = open()
     const now = new Date('2026-12-22T12:00:00Z')
-    await db.headlines.bulkPut([news('Un'), news('Deux', '20', { source: 'franceinfo' })])
+    await db.headlines.bulkPut([news('Un'), news('Deux', '20', { source: 'Global Voices' })])
     await db.editions.put({ topic: 'france', day: '2026-12-22', fetchedAt: '', failed: [] })
+    await saveSources(db, ['Basta!'])
     expect((await loadSubjects(db, 7, now)).map((s) => s.lead.title)).toEqual(['Un'])
-    await saveSources(db, ['franceinfo'])
+    await saveSources(db, ['Global Voices'])
     expect((await loadSubjects(db, 7, now)).map((s) => s.lead.title)).toEqual(['Deux'])
     expect(await db.editions.count()).toBe(0)
   })
@@ -158,7 +159,7 @@ describe('choix des sources', () => {
     expect(await loadSources(open())).toEqual(DEFAULT_SOURCES)
   })
 
-  it('appareil déjà utilisé : garde ses médias gratuits, son historique et ses réglages', async () => {
+  it('appareil déjà utilisé : reçoit les médias par défaut, garde son historique et ses réglages', async () => {
     const name = `test-${Math.random()}`
     names.push(name)
     const old = new Dexie(name)
@@ -168,8 +169,7 @@ describe('choix des sources', () => {
     await old.table('settings').put({ key: 'interests', value: ['Mars'] })
     old.close()
     const db = openDb(name)
-    expect((await loadSources(db)).sort()).toEqual([...EARLIER_SOURCES].sort())
-    expect(await loadSources(db)).not.toContain('Le Monde')
+    expect(await loadSources(db)).toEqual(DEFAULT_SOURCES)
     expect([await db.plays.count(), await db.editions.count()]).toEqual([1, 0])
     expect((await db.settings.get('interests'))?.value).toEqual(['Mars'])
     db.close()
@@ -202,15 +202,32 @@ describe('choix des sources', () => {
     db.close()
   })
 
-  it('suit la sauvegarde ; une ancienne sauvegarde garde les médias d’alors', async () => {
+  it('suit la sauvegarde ; une ancienne sauvegarde active les médias par défaut', async () => {
     const db = open()
-    await saveSources(db, ['Le Monde'])
+    await saveSources(db, ['Basta!'])
     const backup = await exportBackup(db)
     const other = open()
     await importBackup(other, backup)
-    expect(await loadSources(other)).toEqual(['Le Monde'])
+    expect(await loadSources(other)).toEqual(['Basta!'])
     await importBackup(other, { ...backup, sources: undefined })
-    expect(await loadSources(other)).toHaveLength(EARLIER_SOURCES.length)
+    expect(await loadSources(other)).toEqual(DEFAULT_SOURCES)
+  })
+
+  it('oublie les médias retirés de Daily, avec leurs titres déjà enregistrés', async () => {
+    const db = open()
+    const now = new Date('2026-12-22T12:00:00Z')
+    await db.headlines.bulkPut([news('Un', '20', { source: 'Basta!' }), news('Deux', '20', { source: 'franceinfo' })])
+    await saveSources(db, ['franceinfo', 'Basta!'])
+    expect(await loadSources(db)).toEqual(['Basta!'])
+    expect((await loadSubjects(db, 7, now)).map((s) => s.lead.title)).toEqual(['Un'])
+  })
+
+  it('remet les médias par défaut si tous les médias choisis ont été retirés, mais respecte un choix vide', async () => {
+    const db = open()
+    await saveSources(db, ['Le Monde'])
+    expect(await loadSources(db)).toEqual(DEFAULT_SOURCES)
+    await saveSources(db, [])
+    expect(await loadSources(db)).toEqual([])
   })
 })
 

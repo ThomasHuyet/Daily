@@ -20,7 +20,7 @@ const MAX_GAP_DAYS = 14
 /** Un mot présent dans plus de titres que cela ne distingue plus rien (et rendrait le calcul lent). */
 const MAX_SPREAD = 80
 
-/** Adresse d'un article sans son suffixe de suivi : franceinfo en met un différent dans chaque flux. */
+/** Adresse d'un article sans son suffixe de suivi : certains médias en mettent un différent dans chaque flux. */
 export const articleOf = (h: { link: string }) => h.link.split('#')[0] ?? h.link
 
 /** Au singulier (approximatif : « réseaux » et « réseau » se rejoignent). */

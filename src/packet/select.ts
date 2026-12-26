@@ -1,5 +1,4 @@
 import type { StoredHeadline } from '../games/db'
-import { SUBSCRIBER_ONLY } from '../news/sources'
 import { articleOf, LIVE, sameStory, POLITICAL, sharedWords, titleWords, type Title } from '../news/subjects'
 
 /** Un sujet du jour, trois cartes des thèmes du profil et une carte « Pour changer ». */
@@ -9,8 +8,8 @@ const THEME_CARDS = 4
 
 const DAY_MS = 86_400_000
 
-/** Article qui peut aller sur une carte : en français, lisible sans abonnement, et pas un direct. */
-export const isCardWorthy = (h: StoredHeadline) => h.lang === 'fr' && !SUBSCRIBER_ONLY.has(h.source) && !LIVE.test(h.title)
+/** Article qui peut aller sur une carte : en français, et pas un direct. */
+export const isCardWorthy = (h: StoredHeadline) => h.lang === 'fr' && !LIVE.test(h.title)
 
 interface Options {
   now: Date

@@ -92,10 +92,16 @@ export async function saveProfile(db: DailyDB, choice: ProfileChoice): Promise<v
 /** Médias choisis (« Choisir mes sources »). */
 export const sourcesSchema = z.array(z.string().max(80)).max(50)
 
+/**
+ * Médias choisis, parmi ceux que Daily lit encore. Si tous ceux de l'appareil ont été retirés de Daily,
+ * les médias par défaut les remplacent ; un choix vide (tout décoché) reste vide.
+ */
 export async function loadSources(db: DailyDB): Promise<string[]> {
   const parsed = sourcesSchema.safeParse((await db.settings.get('sources'))?.value)
   const chosen = parsed.success ? parsed.data : DEFAULT_SOURCES
-  return MEDIAS.map((m) => m.name).filter((name) => chosen.includes(name))
+  const available = MEDIAS.map((m) => m.name)
+  const kept = available.filter((name) => chosen.includes(name))
+  return kept.length === 0 && chosen.length > 0 ? available.filter((name) => DEFAULT_SOURCES.includes(name)) : kept
 }
 
 /** Enregistre le choix ; les flux seront relus au prochain chargement, avec les nouveaux médias. */
