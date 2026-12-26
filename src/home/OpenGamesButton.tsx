@@ -43,7 +43,7 @@ export function OpenGamesButton({ remaining, total, onOpened }: { remaining: rea
       </a>
       {blocked && (
         <p role="status" className="mt-3 text-sm text-fg-soft">
-          Ton navigateur ou une extension bloque l’ouverture de plusieurs onglets. Appuie encore pour ouvrir le jeu suivant. Pour tout ouvrir d’un coup, autorise les pop-ups pour Daily : icône au bout de la barre d’adresse, ou réglages de ton bloqueur.
+          Ton navigateur ou une extension bloque l’ouverture de plusieurs onglets. Appuie encore pour ouvrir le jeu suivant. Pour tout ouvrir d’un coup, autorise les pop-ups pour Picore : icône au bout de la barre d’adresse, ou réglages de ton bloqueur.
         </p>
       )}
     </>

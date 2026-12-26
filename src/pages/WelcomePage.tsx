@@ -51,13 +51,13 @@ export function WelcomePage() {
     },
     {
       title: 'Quels médias veux-tu lire ?',
-      hint: 'Daily montre le titre et l’introduction ; l’article se lit chez le média.',
+      hint: 'Picore montre le titre et l’introduction ; l’article se lit chez le média.',
       tone: 'sky',
       body: <CheckList items={MEDIAS.map((m) => ({ id: m.name, name: m.name, note: m.note }))} chosen={current.sources} onToggle={(id) => change({ sources: toggle(current.sources, id) })} />,
     },
     {
       title: 'Tu joues à quoi ?',
-      hint: 'Ces jeux quotidiens s’ouvrent sur leur site. Ceux de Daily sont toujours là.',
+      hint: 'Ces jeux quotidiens s’ouvrent sur leur site. Ceux de Picore sont toujours là.',
       tone: 'pink',
       body: <CheckList items={CATALOG.map((g) => ({ id: g.id, name: g.name, note: g.kind }))} chosen={current.gameIds} onToggle={(id) => change({ gameIds: toggle(current.gameIds, id) })} />,
     },
@@ -68,7 +68,7 @@ export function WelcomePage() {
 
   let warning = ''
   if (step === 0 && missing > 0) warning = `Encore ${missing} thème${missing > 1 ? 's' : ''}, ou aucun.`
-  if (step === 1 && current.sources.length === 0) warning = 'Sans média, Daily n’a pas de news à te montrer.'
+  if (step === 1 && current.sources.length === 0) warning = 'Sans média, Picore n’a pas de news à te montrer.'
 
   return (
     <div className="mx-auto max-w-xl">
@@ -82,7 +82,7 @@ export function WelcomePage() {
         </button>
       </header>
       <section className={`${TONES[question.tone]} rounded-[34px] bg-surface p-6 text-fg`}>
-        {step === 0 && <p className="mb-3 text-lg leading-snug">Bienvenue dans Daily : quelques cartes par jour pour comprendre l’actualité.</p>}
+        {step === 0 && <p className="mb-3 text-lg leading-snug">Bienvenue dans Picore : quelques cartes par jour pour comprendre l’actualité.</p>}
         <StepTitle key={step}>{question.title}</StepTitle>
         <p className="mt-3 mb-5 text-lg leading-snug">{question.hint}</p>
         {question.body}

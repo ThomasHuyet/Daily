@@ -79,5 +79,5 @@ export function verdict(events: readonly HistoricEvent[], order: readonly number
 /** Résultat à envoyer : ni les événements ni leurs dates, pour ne pas gâcher la partie de l'ami. */
 export function shareText(day: Day, level: Level, marks: readonly boolean[]): string {
   const signs = marks.map((good) => (good ? '✓' : '✗')).join(' ')
-  return `Daily, « ${ORDER_GAME.name} » du ${formatMonthDay(day)}\n${level.name} : ${scoreOf(marks)} sur ${level.count}\n${signs}`
+  return `Picore, « ${ORDER_GAME.name} » du ${formatMonthDay(day)}\n${level.name} : ${scoreOf(marks)} sur ${level.count}\n${signs}`
 }

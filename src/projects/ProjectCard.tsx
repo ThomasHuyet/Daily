@@ -20,7 +20,7 @@ export function ProjectCard({ project, index }: { project: Project; index: numbe
           {project.stars.toLocaleString('fr-FR')} étoiles, par {author}
         </p>
         <p>Licence {project.licence}, description de l’auteur</p>
-        <p className="mt-1 font-semibold">Projet non vérifié par Daily</p>
+        <p className="mt-1 font-semibold">Projet non vérifié par Picore</p>
       </div>
     </article>
   )

@@ -78,7 +78,7 @@ function PacketView({ today, cards, packet, status }: { today: Day; cards: reado
 
   let note = ''
   if (packet && packet.day !== today) note = `Pas de connexion aux news : voici ton paquet du ${formatMonthDay(packet.day)}.`
-  else if (!packet?.news.length) note = status === 'error' ? 'Impossible de charger les news. Vérifie ta connexion puis rouvre Daily.' : 'Pas de news pour tes sujets aujourd’hui.'
+  else if (!packet?.news.length) note = status === 'error' ? 'Impossible de charger les news. Vérifie ta connexion puis rouvre Picore.' : 'Pas de news pour tes sujets aujourd’hui.'
 
   return (
     <div className="lg:grid lg:grid-cols-[26.875rem_minmax(0,1fr)] lg:gap-7">
@@ -133,7 +133,7 @@ function Header({ today, count, position }: { today: Day; count: number; positio
   return (
     <header className="mx-auto mb-3.5 max-w-[27rem] px-1 lg:mb-3.5">
       <div className="flex items-baseline justify-between gap-4 lg:min-h-8">
-        <h1 className="text-2xl font-extrabold lg:sr-only">Daily</h1>
+        <h1 className="text-2xl font-extrabold lg:sr-only">Picore</h1>
         <p className="font-medium first-letter:uppercase lg:text-lg">{formatWeekday(today)}</p>
       </div>
       <div role="img" aria-label={position < count ? `Carte ${position + 1} sur ${count}` : 'Paquet fini'} className="mt-3 flex gap-[5px]">

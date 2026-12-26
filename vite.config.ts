@@ -17,8 +17,9 @@ export default defineConfig({
       workbox: { navigateFallbackDenylist: [/^\/api\//], globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'] },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Daily',
-        short_name: 'Daily',
+        // Pas d'« id » : le navigateur prend l'adresse de départ, « / ». La changer ferait une deuxième app installée.
+        name: 'Picore',
+        short_name: 'Picore',
         description: "Tes jeux du jour et tes news.",
         lang: 'fr',
         start_url: '/',
