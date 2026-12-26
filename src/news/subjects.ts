@@ -10,7 +10,7 @@ export interface Subject {
   topics: string[]
 }
 
-const POLITICAL = new Set(['politique-france', 'politique-internationale'])
+export const POLITICAL = new Set(['politique-france', 'politique-internationale'])
 /** Fil en direct : son titre change sans cesse et l'article n'explique pas un sujet. */
 export const LIVE = /^(en )?direct\b/i
 

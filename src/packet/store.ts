@@ -4,8 +4,9 @@ import type { DailyDB, StoredHeadline } from '../games/db'
 import type { Day } from '../lib/days'
 import { headlineSchema } from '../news/headline'
 import { hiddenBy, loadDismissed } from '../news/dismissed'
+import { favoredSources, homeThemes } from '../news/profiles'
 import { headlinesSince, WEEK } from '../news/store'
-import { loadSources, loadTopicSettings, matchesKeywords } from '../settings/settings'
+import { loadProfile, loadSources, loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { NEWS_CARDS, selectNews } from './select'
 
 const storedNewsSchema = headlineSchema.extend({ id: z.string(), topic: z.string(), day: z.string(), read: z.boolean(), readDay: z.string().optional() })
@@ -32,6 +33,11 @@ export async function restorePacket(db: DailyDB, packet: Packet): Promise<void> 
   if (current?.day === packet.day) await db.settings.put({ key: KEY, value: packetSchema.parse({ ...packet, events: current.events }) })
 }
 
+/** Vide les news du paquet pour le recomposer (changement de profil) ; « Ce jour-là » reste. */
+export async function clearNews(db: DailyDB, packet: Packet): Promise<void> {
+  await db.settings.put({ key: KEY, value: { ...packet, news: [] } })
+}
+
 /**
  * Compose le paquet du jour, ou complète celui du jour s'il lui manque des cartes. Une carte écartée, ou
  * dont le média n'est plus choisi, laisse sa place à une autre.
@@ -51,7 +57,9 @@ export async function preparePacket(db: DailyDB, today: Day, now = new Date()): 
       return !topic || matchesKeywords(`${h.title} ${h.summary}`, topic.keywords)
     })
     const previous = current ? current.previous : (saved?.news ?? [])
-    const options = { now, topics: topics.map((t) => t.id) }
+    const choice = await loadProfile(db)
+    const followed = topics.map((t) => t.id)
+    const options = { now, topics: followed, themes: homeThemes(choice, followed), favored: favoredSources(choice) }
     // Le sujet du jour écarté est remplacé par un autre sujet très repris, pas par une carte quelconque.
     const lead = slots[0] === null ? selectNews(headlines, { ...options, previous: [...previous, ...kept] })[0] : undefined
     const start = lead ? [lead, ...kept] : kept

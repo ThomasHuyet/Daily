@@ -23,7 +23,7 @@ export function TopicsEditor() {
     <Card>
       <h2 className="mb-1 font-bold">Thèmes suivis</h2>
       <p className="mb-3 text-sm text-muted">
-        L’ordre est celui de la page News. Filtre facultatif par thème : des mots-clés séparés par des virgules, et seuls les titres qui en contiennent un s’affichent.
+        Ils ont une rangée dans la page News, dans cet ordre, après ceux de ton profil. Filtre facultatif par thème : des mots-clés séparés par des virgules, et seuls les titres qui en contiennent un s’affichent.
       </p>
       <ul className="space-y-3">
         {topics.map((t, i) => (

@@ -7,9 +7,10 @@ import { GUESS_GAME, guessPlays } from '../guess/puzzle'
 import { foundGames } from '../guess/store'
 import { formatDayLong, dayOf, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
+import { profileName } from '../news/profiles'
 import { ORDER_GAME, orderPlays } from '../order/levels'
 import { perfectGames } from '../order/store'
-import { useFavorites, useGames } from '../settings/settings'
+import { useFavorites, useGames, useProfile } from '../settings/settings'
 import { Card, GameMark, Icon, PageTitle, Streak, ui } from '../ui/components'
 import { DismissedCard } from '../ui/DismissedCard'
 
@@ -52,6 +53,7 @@ export function MePage() {
           <MonthCalendar today={today} complete={complete} plays={plays} />
         </Card>
 
+        <ProfileCard />
         <FavoritesCard />
         <DismissedCard />
 
@@ -68,6 +70,25 @@ export function MePage() {
         </section>
       </div>
     </>
+  )
+}
+
+/** Profil actif, avec l'accès au choix. */
+function ProfileCard() {
+  const profile = useProfile()
+  if (!profile) return null
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-extrabold tracking-tight">Mon profil</h2>
+          <p className="mt-1">{profileName(profile)}</p>
+        </div>
+        <Link to="/news?vue=themes&regler=themes" className={`${ui.secondary} shrink-0`}>
+          Changer
+        </Link>
+      </div>
+    </Card>
   )
 }
 

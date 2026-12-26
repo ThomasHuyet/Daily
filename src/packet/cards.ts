@@ -1,11 +1,14 @@
 import type { HistoricEvent } from '../events/event'
 import type { StoredHeadline } from '../games/db'
 import { formatMonthDay, type Day } from '../lib/days'
+import { TOPICS } from '../news/sources'
 import { subjectOf, type Subject } from '../news/subjects'
 import { countAndMedias } from '../subjects/text'
 import type { Fact } from '../today/facts'
 import type { Quote } from '../today/quotes'
 import type { Tone } from '../ui/components'
+
+const topicName = (id: string) => TOPICS.find((t) => t.id === id)?.name
 
 interface Base {
   id: string
@@ -23,6 +26,8 @@ interface Content {
   /** Jour du paquet affiché. */
   day: Day
   news: readonly StoredHeadline[]
+  /** Thèmes du profil : une carte d'un autre thème porte « Pour changer ». */
+  themes?: readonly string[]
   /** Sujets de la semaine : chaque carte y retrouve les autres articles du sien. */
   subjects?: readonly Subject[]
   events: readonly HistoricEvent[]
@@ -31,12 +36,12 @@ interface Content {
 }
 
 /** Cartes du paquet, dans l'ordre de la spec. Ce qui manque est sauté : le paquet est plus court. */
-export function buildCards({ day, news, subjects = [], events, quote, fact }: Content): PacketCard[] {
+export function buildCards({ day, news, themes, subjects = [], events, quote, fact }: Content): PacketCard[] {
   const cards: PacketCard[] = news.map((headline, i) => ({
     kind: 'news',
     id: headline.link,
     tone: NEWS_TONES[i % NEWS_TONES.length] ?? 'yellow',
-    label: i === 0 ? 'Le sujet du jour' : 'La semaine',
+    label: i === 0 ? 'Le sujet du jour' : themes && !themes.includes(headline.topic) ? 'Pour changer' : (topicName(headline.topic) ?? 'La semaine'),
     headline,
     subject: subjectOf(subjects, headline),
   }))
