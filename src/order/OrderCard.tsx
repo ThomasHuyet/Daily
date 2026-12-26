@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { db, type Play } from '../games/db'
 import { playId } from '../games/plays'
 import { formatMonthDay, type Day } from '../lib/days'
@@ -84,6 +84,25 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
   )
 }
 
+/** Rappelle le sens au-dessus et au-dessous de la liste : le même à tous les niveaux, pendant la partie et dans la réponse. */
+function Timeline({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <p className="mb-1.5 flex items-center gap-1 font-bold">
+        <Icon name="up" size={18} />
+        Le plus ancien en haut
+      </p>
+      {children}
+      <p className="mt-1.5 flex items-center gap-1 font-bold">
+        <Icon name="down" size={18} />
+        Le plus récent en bas
+      </p>
+    </>
+  )
+}
+
+const ordinal = (place: number) => (place === 0 ? '1er' : `${place + 1}e`)
+
 interface BoardProps {
   level: Level
   puzzle: Puzzle
@@ -96,9 +115,11 @@ function Board({ level, puzzle, order, onChange, onSubmit }: BoardProps) {
   return (
     <>
       <p className="mt-3 mb-3 leading-snug">
-        {level.intro(formatMonthDay(puzzle.day))}. Range-les du plus ancien au plus récent, en un seul essai.
+        {level.intro(formatMonthDay(puzzle.day))}. Un seul essai.
       </p>
-      <SortableEvents events={puzzle.events} order={order} onChange={onChange} />
+      <Timeline>
+        <SortableEvents events={puzzle.events} order={order} onChange={onChange} />
+      </Timeline>
       <button type="button" className={`mt-3 min-h-13 w-full text-lg ${ui.primary}`} onClick={() => onSubmit(order)}>
         Vérifier mon ordre
       </button>
@@ -111,33 +132,36 @@ function Result({ level, puzzle, play, today, justPlayed }: { level: Level; puzz
   // Après l'import d'une sauvegarde, le score est connu mais pas l'ordre donné.
   if (!puzzle?.answer) return <p className="mt-3">Déjà joué aujourd’hui : {play.result}. À demain !</p>
 
-  const marks = checkOrder(puzzle.events, puzzle.answer)
+  const { events, answer } = puzzle
+  const marks = checkOrder(events, answer)
   const score = scoreOf(marks)
 
   return (
     <>
       <p className="mt-3 text-lg font-semibold" role="status">
-        {score} sur {level.count}. {verdict(score, level.count)}
+        {score} sur {level.count}. {verdict(events, answer)}
       </p>
       <details open={justPlayed} className="group mt-1">
         <summary className="flex min-h-11 cursor-pointer items-center font-medium underline">La réponse</summary>
-        <ol className="flex flex-col gap-1.5">
-          {solution(puzzle.events, puzzle.answer).map((event, place) => (
-            <li key={event.url + event.year + event.text} className="tone-white rounded-[18px] bg-surface px-4 py-3">
-              <span className="flex items-center justify-between gap-3">
-                <span className="text-xl font-extrabold">{yearLabel(event.year)}</span>
-                <span className="flex items-center gap-1 text-sm font-medium">
-                  <Icon name={marks[place] ? 'check' : 'close'} size={16} />
-                  {marks[place] ? 'Bien placé' : 'Mal placé'}
+        <Timeline>
+          <ol className="flex flex-col gap-1.5">
+            {solution(events, answer).map((event, place) => (
+              <li key={event.url + event.year + event.text} className="tone-white rounded-[18px] bg-surface px-4 py-3">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="text-xl font-extrabold">{yearLabel(event.year)}</span>
+                  <span className="flex items-center gap-1 text-sm font-medium">
+                    <Icon name={marks[place] ? 'check' : 'close'} size={16} />
+                    {marks[place] ? 'Bien placé' : `Tu l’avais mis en ${ordinal(answer.indexOf(events.indexOf(event)))}`}
+                  </span>
                 </span>
-              </span>
-              <span className="mt-0.5 block leading-snug">{event.text}</span>
-              <a href={event.url} target="_blank" rel="noopener noreferrer" className="-mb-2 inline-flex min-h-11 items-center text-sm font-medium underline">
-                Lire sur Wikipédia
-              </a>
-            </li>
-          ))}
-        </ol>
+                <span className="mt-0.5 block leading-snug">{event.text}</span>
+                <a href={event.url} target="_blank" rel="noopener noreferrer" className="-mb-2 inline-flex min-h-11 items-center text-sm font-medium underline">
+                  Lire sur Wikipédia
+                </a>
+              </li>
+            ))}
+          </ol>
+        </Timeline>
         <WikipediaCredit />
       </details>
       <ShareResult text={shareText(today, level, marks)} />

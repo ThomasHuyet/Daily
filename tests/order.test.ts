@@ -5,7 +5,7 @@ import { openDb, type DailyDB } from '../src/games/db'
 import { completeDays, gameStats } from '../src/games/stats'
 import { addDays } from '../src/lib/days'
 import { LEVELS, levelEvents, orderPlays, spaced, type LevelId } from '../src/order/levels'
-import { checkOrder, hideYears, mixEvents, moveItem, scoreOf, shareText, solution, yearLabel } from '../src/order/puzzle'
+import { checkOrder, hideYears, mixEvents, moveItem, scoreOf, shareText, solution, verdict, yearLabel } from '../src/order/puzzle'
 import { loadPuzzle, perfectGames, preparePuzzles, submitOrder } from '../src/order/store'
 import { exportBackup, importBackup } from '../src/settings/backup'
 
@@ -50,6 +50,17 @@ describe('règles de « Remets dans l’ordre »', () => {
     expect(checkOrder(twins, [1, 0, 2])).toEqual([true, true, true])
     expect(solution(twins, [1, 0, 2]).map((e) => e.text)).toEqual(['b', 'a', 'c'])
     expect(solution(twins, [1, 2, 0]).map((e) => e.text)).toEqual(['b', 'a', 'c'])
+  })
+
+  it('signale un ordre entièrement à l’envers, à chaque niveau', () => {
+    for (const count of [3, 4, 5]) {
+      const list = [1000, 1200, 1500, 1800, 2000].slice(0, count).map((y) => event(y))
+      const right = list.map((_, i) => i)
+      expect(verdict(list, right)).toBe('Tout est dans l’ordre !')
+      expect(verdict(list, [...right].reverse())).toContain('à l’envers')
+    }
+    expect(verdict(events, [1, 2, 0])).toBe('Raté pour cette fois.')
+    expect(verdict(events, [1, 0, 2])).toBe('Un seul est à sa place.')
   })
 
   it('déplace une ligne', () => {
