@@ -113,6 +113,7 @@ describe('Ce jour-là', () => {
   it('nettoie les textes et ignore les liens hors de Wikipédia', () => {
     const events = parseEvents({ events: [raw(1991, 'le pays (en orange) change de nom.'), raw(1992, 'Piégé', 'https://evil.example/'), { year: 1 }] })
     expect(events.map((e) => e.text)).toEqual(['Le pays change de nom.'])
+    expect(parseEvents({ events: [raw(2009, 'La Slovaquie entre dans la zone euro ;'), raw(1991, 'Quais classés au patrimoine mondial,.')] }).map((e) => e.text)).toEqual(['La Slovaquie entre dans la zone euro.', 'Quais classés au patrimoine mondial.'])
     expect(parseEvents('<html>')).toEqual([])
   })
 

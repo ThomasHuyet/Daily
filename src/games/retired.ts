@@ -1,5 +1,6 @@
 import { CATALOG, type Game } from './catalog'
 import { EXTRA_CATALOG } from './extras'
+import { ORDER_GAME } from '../order/puzzle'
 
 /**
  * Jeux retirés du catalogue parce qu'ils sont payants ou exigent un compte, et ce qui les remplace
@@ -17,8 +18,8 @@ export const RETIRED: Readonly<Record<string, string | null>> = {
 
 const KNOWN: readonly Game[] = [...CATALOG, ...EXTRA_CATALOG.free, ...EXTRA_CATALOG.multi]
 
-/** Tous les identifiants déjà pris par l'app, jeux retirés compris : un jeu perso n'en reprend jamais un. */
-export const RESERVED_IDS: readonly string[] = [...KNOWN.map((g) => g.id), ...Object.keys(RETIRED)]
+/** Tous les identifiants déjà pris par l'app, jeux retirés et jeu maison compris : un jeu perso n'en reprend jamais un. */
+export const RESERVED_IDS: readonly string[] = [...KNOWN.map((g) => g.id), ...Object.keys(RETIRED), ORDER_GAME.id]
 
 /** Remplace, à la même place, les jeux retirés d'une liste enregistrée. */
 export function replaceRetired(games: readonly Game[]): Game[] {

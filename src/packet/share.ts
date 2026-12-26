@@ -1,6 +1,6 @@
 export interface Shared {
   text: string
-  url: string
+  url?: string
 }
 
 /** Ouvre le partage du téléphone ; sans lui (la plupart des PC), copie le message. */
@@ -15,7 +15,7 @@ export async function share({ text, url }: Shared): Promise<'shared' | 'copied' 
     }
   }
   try {
-    await navigator.clipboard.writeText(`${text}\n${url}`)
+    await navigator.clipboard.writeText(url ? `${text}\n${url}` : text)
     return 'copied'
   } catch {
     return 'failed'

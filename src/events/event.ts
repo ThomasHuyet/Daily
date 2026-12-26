@@ -30,7 +30,7 @@ export function parseEvents(json: unknown): HistoricEvent[] {
   const list = (json as { events?: unknown })?.events
   if (!Array.isArray(list)) return []
   return list.flatMap((item: { year?: unknown; text?: unknown; pages?: { content_urls?: { desktop?: { page?: unknown } } }[] }) => {
-    const text = typeof item?.text === 'string' ? item.text.replace(CAPTION, '').replace(/\s+/g, ' ').trim() : ''
+    const text = typeof item?.text === 'string' ? item.text.replace(CAPTION, '').replace(/\s+/g, ' ').trim().replace(/\s*[;,]\.?$/, '.') : ''
     const parsed = eventSchema.safeParse({
       year: item?.year,
       text: text.charAt(0).toUpperCase() + text.slice(1),
