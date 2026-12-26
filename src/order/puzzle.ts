@@ -64,8 +64,14 @@ export function hideYears({ text, year }: HistoricEvent): string {
 
 export const yearLabel = (year: number) => (year < 0 ? `${-year} av. J.-C.` : String(year))
 
-export function verdict(score: number, count: number): string {
-  if (score === count) return 'Tout est dans l’ordre !'
+/** Vrai si le joueur a tout rangé dans le bon ordre, mais du plus récent au plus ancien. */
+export const isReversed = (events: readonly HistoricEvent[], order: readonly number[]) =>
+  checkOrder(events, order).includes(false) && !checkOrder(events, [...order].reverse()).includes(false)
+
+export function verdict(events: readonly HistoricEvent[], order: readonly number[]): string {
+  const score = scoreOf(checkOrder(events, order))
+  if (score === events.length) return 'Tout est dans l’ordre !'
+  if (isReversed(events, order)) return 'Ton ordre est à l’envers : le plus ancien va en haut.'
   if (score === 0) return 'Raté pour cette fois.'
   return score === 1 ? 'Un seul est à sa place.' : 'Une partie est à sa place.'
 }
