@@ -61,10 +61,10 @@ function atomLink(value: unknown): string {
   return typeof alternate === 'object' ? (alternate.href ?? '') : text(alternate)
 }
 
-/** Nom de l'auteur, sans « La Rédaction » ni les identifiants de connexion que certains flux donnent à la place (« jdupont »). */
+/** Nom de l'auteur, sans « La Rédaction », l'administration qui publie Service Public, ni les identifiants de connexion que certains flux donnent à la place (« jdupont »). */
 function authorName(value: string): string | undefined {
   const name = plain(value, 120)
-  return /^la r[ée]daction$/i.test(name) || /^[\p{Ll}\d._-]+$/u.test(name) ? undefined : name || undefined
+  return /^(la r[ée]daction|direction de l.information l[ée]gale et administrative)$/i.test(name) || /^[\p{Ll}\d._-]+$/u.test(name) ? undefined : name || undefined
 }
 
 /** Lit un flux RSS 2.0 ou Atom. Les entrées incomplètes ou invalides sont ignorées. */
@@ -95,7 +95,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
   ]
 
   return raw.flatMap((item) => {
-    if (feed.accepts && !feed.accepts(`${plain(item.title, 300)}, ${plain(item.subjects, 300)}`)) return []
+    if (feed.accepts && !feed.accepts(`${plain(item.title, 300)}, ${plain(item.subjects, 300)}`, item.link.trim())) return []
     const date = new Date(item.date)
     const title = plain(item.title, 300)
     const summary = plain(intro(item.summary), 400)

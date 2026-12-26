@@ -11,7 +11,7 @@
 import { Dexie, type EntityTable } from 'dexie'
 import { dayOf, type Day } from '../lib/days'
 import type { Headline } from '../news/headline'
-import { ADDED_SOURCES, DEFAULT_SOURCES, LATER_SOURCES } from '../news/sources'
+import { ADDED_SOURCES, DEFAULT_SOURCES, LATER_SOURCES, LATEST_SOURCES } from '../news/sources'
 import { DEFAULT_GAMES, type Game } from './catalog'
 import type { Score } from './result'
 
@@ -111,6 +111,12 @@ export function openDb(name = 'daily'): DailyDB {
   db.version(7).upgrade(async (tx) => {
     const saved = ((await tx.table('settings').get('sources')) as { value: unknown } | undefined)?.value
     if (Array.isArray(saved) && saved.length > 0) await tx.table('settings').put({ key: 'sources', value: [...new Set([...saved, ...LATER_SOURCES])] })
+    await tx.table('editions').clear()
+  })
+  // Version 8 : même chose pour SciDev.Net et Service Public.
+  db.version(8).upgrade(async (tx) => {
+    const saved = ((await tx.table('settings').get('sources')) as { value: unknown } | undefined)?.value
+    if (Array.isArray(saved) && saved.length > 0) await tx.table('settings').put({ key: 'sources', value: [...new Set([...saved, ...LATEST_SOURCES])] })
     await tx.table('editions').clear()
   })
   return db

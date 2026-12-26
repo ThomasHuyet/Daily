@@ -3,7 +3,7 @@ import { parseFeed } from '../src/news/parse'
 import { AI_TOPIC, isAboutAi, DEFAULT_SOURCES, FEEDS, isCovered, MEDIAS, topicOfPublicNews, TOPICS, feedsOf } from '../src/news/sources'
 
 // Seuls les médias dont les conditions ont été vérifiées (fiche Daily du vault).
-const VERIFIED_HOSTS = ['theconversation.com', 'basta.media', 'fr.globalvoices.org', 'www.vie-publique.fr', 'www.taurillon.org', 'www.justiceinfo.net', 'www.laquadrature.net']
+const VERIFIED_HOSTS = ['theconversation.com', 'basta.media', 'fr.globalvoices.org', 'www.vie-publique.fr', 'www.taurillon.org', 'www.justiceinfo.net', 'www.laquadrature.net', 'www.service-public.gouv.fr', 'www.scidev.net']
 
 describe('sources des news', () => {
   it('ne lit que des flux https de médias vérifiés', () => {
@@ -54,6 +54,29 @@ describe('La Quadrature du Net', () => {
     const item = (title: string) => `<item><title>${title}</title><link>https://exemple.test/${encodeURIComponent(title)}</link><pubDate>Wed, 23 Dec 2026 12:00:00 +0000</pubDate><description>Intro fictive.</description><dc:creator>afictive</dc:creator></item>`
     const xml = `<rss><channel>${item('Le chiffrement fictif')}${item('QSPTAG #1')}${item('Bilan fictif – Soutenez-nous !')}</channel></rss>`
     expect(FEEDS.filter((f) => f.source === 'La Quadrature du Net').flatMap((f) => parseFeed(xml, f).map((h) => [h.title, h.author]))).toEqual([['Le chiffrement fictif', undefined]])
+  })
+})
+
+describe('Service Public et SciDev.Net : un seul flux, rangé par thème', () => {
+  const read = (source: string, xml: string) => FEEDS.filter((f) => f.source === source).flatMap((f) => parseFeed(xml, f).map((h) => [f.topic, h.title, h.summary, h.author, h.publishedAt]))
+
+  it('range les articles pour les entreprises en économie, et ne prend pas l’administration pour un auteur', () => {
+    const item = (title: string, site: string) =>
+      `<item><title>${title}</title><description>&lt;p&gt;Intro fictive.&lt;/p&gt;</description><link>https://${site}/A1?xtor=RSS-111</link><guid isPermaLink="false">${title}</guid><dc:date xmlns:dc="http://purl.org/dc/elements/1.1/">2026-12-23T00:00:00+01:00</dc:date><dc:creator>Direction de l'information légale et administrative</dc:creator></item>`
+    const xml = `<rss version="2.0"><channel>${item('Code fictif', 'entreprendre.exemple.test')}${item('Élection fictive', 'www.exemple.test')}${item('Soldes fictives', 'www.exemple.test')}</channel></rss>`
+    expect(read('Service Public', xml)).toEqual([
+      ['france', 'Soldes fictives', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
+      ['politique-france', 'Élection fictive', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
+      ['economie', 'Code fictif', 'Intro fictive.', undefined, '2026-12-22T23:00:00.000Z'],
+    ])
+  })
+
+  it('range le climat en écologie et le reste en sciences, avec l’auteur et la date', () => {
+    const item = (title: string) => `<item><title>${title}</title><link>https://exemple.test/a</link><description>Intro fictive.</description><pubDate>Mon, 21 Dec 2026 06:52:04 GMT+0000</pubDate><dc:creator>Ana Fictive</dc:creator></item>`
+    expect(read('SciDev.Net', `<rss><channel>${item('Un vaccin fictif')}${item('Climat fictif')}</channel></rss>`)).toEqual([
+      ['sciences', 'Un vaccin fictif', 'Intro fictive.', 'Ana Fictive', '2026-12-21T06:52:04.000Z'],
+      ['ecologie', 'Climat fictif', 'Intro fictive.', 'Ana Fictive', '2026-12-21T06:52:04.000Z'],
+    ])
   })
 })
 
