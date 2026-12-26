@@ -87,7 +87,7 @@ function About() {
     <Card>
       <h2 className="mb-1 font-bold">À propos</h2>
       <p className="text-sm text-fg-soft">
-        Daily ouvre chaque jeu sur son site officiel. Les titres et les introductions des news viennent des flux publics de médias qui permettent de les reprendre :{' '}
+        Picore ouvre chaque jeu sur son site officiel. Les titres et les introductions des news viennent des flux publics de médias qui permettent de les reprendre :{' '}
         {MEDIAS.map((m) => m.name).join(', ')}. Les articles se lisent sur le site du média.
       </p>
       <p className="mt-2 text-xs text-muted">Tes données restent sur cet appareil.</p>
@@ -104,7 +104,7 @@ function BackupSettings() {
     const href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = href
-    a.download = `daily-sauvegarde-${dayOf()}.json`
+    a.download = `picore-sauvegarde-${dayOf()}.json`
     a.click()
     URL.revokeObjectURL(href)
     setMessage(`Sauvegarde téléchargée : ${backup.plays.length} jeux joués.`)
@@ -112,7 +112,7 @@ function BackupSettings() {
 
   async function pick(file: File | undefined) {
     if (!file) return
-    if (file.size > 10_000_000) return setMessage('Fichier trop lourd pour une sauvegarde Daily.')
+    if (file.size > 10_000_000) return setMessage('Fichier trop lourd pour une sauvegarde Picore.')
     const result = readBackup(await file.text())
     if (result.ok) {
       setPending(result.backup)

@@ -1,4 +1,6 @@
-# Daily
+# Picore
+
+Nouveau nom de Daily, choisi par Thomas le 2026-12-26. Le repo, la base locale (`daily`), le format des sauvegardes et l’adresse Vercel gardent l’ancien nom.
 
 La routine quotidienne d'environ 30 minutes, au même endroit : les petits jeux du jour (dans l'esprit de Wordle, Perceptle ou DailyGeo) et des news personnalisées sur les sujets choisis par l'utilisateur.
 

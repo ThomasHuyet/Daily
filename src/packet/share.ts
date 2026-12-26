@@ -8,11 +8,11 @@ export interface Shared {
 }
 
 /**
- * Message complet. Tout tient dans le texte, le lien de Daily en dernier : les messageries
+ * Message complet. Tout tient dans le texte, le lien de l’app en dernier : les messageries
  * montrent en général l'aperçu du premier lien, qui doit rester celui de l'article.
  */
 export function messageOf({ text, url }: Shared): string {
-  return url ? `${text}\n${url}\n\nTrouvé sur Daily : ${APP_URL}` : `${text}\n\nPour jouer : ${APP_URL}`
+  return url ? `${text}\n${url}\n\nTrouvé sur Picore : ${APP_URL}` : `${text}\n\nPour jouer : ${APP_URL}`
 }
 
 /** Ouvre le partage du téléphone ; sans lui (la plupart des PC), copie le message. */

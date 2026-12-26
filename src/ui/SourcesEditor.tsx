@@ -12,7 +12,7 @@ export function SourcesEditor() {
   return (
     <Card>
       <h2 className="text-2xl font-extrabold">Mes sources</h2>
-      <p className="mt-1 text-muted">Daily montre le titre et l’introduction ; l’article se lit chez le média.</p>
+      <p className="mt-1 text-muted">Picore montre le titre et l’introduction ; l’article se lit chez le média.</p>
       {FAMILIES.map((family) => (
         <fieldset key={family.id} className="mt-5">
           <legend className="font-bold">{family.name}</legend>
@@ -31,7 +31,7 @@ export function SourcesEditor() {
           </ul>
         </fieldset>
       ))}
-      {sources.length === 0 && <p className="mt-4 font-semibold">Sans source, Daily n’a pas de news à te montrer.</p>}
+      {sources.length === 0 && <p className="mt-4 font-semibold">Sans source, Picore n’a pas de news à te montrer.</p>}
     </Card>
   )
 }

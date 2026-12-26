@@ -106,8 +106,8 @@ describe('cartes', () => {
     expect(shareOf(cards[1]!)).toBeNull()
   })
 
-  it('partage l’article d’abord, puis le lien de Daily', () => {
-    expect(messageOf({ text: 'Une (Basta!)', url: 'https://exemple.test/Une' })).toBe(`Une (Basta!)\nhttps://exemple.test/Une\n\nTrouvé sur Daily : ${APP_URL}`)
+  it('partage l’article d’abord, puis le lien de l’app', () => {
+    expect(messageOf({ text: 'Une (Basta!)', url: 'https://exemple.test/Une' })).toBe(`Une (Basta!)\nhttps://exemple.test/Une\n\nTrouvé sur Picore : ${APP_URL}`)
     expect(messageOf({ text: '2 sur 3' })).toBe(`2 sur 3\n\nPour jouer : ${APP_URL}`)
   })
 })

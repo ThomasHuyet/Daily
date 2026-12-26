@@ -33,7 +33,7 @@ export function App() {
         className="fixed inset-x-0 bottom-0 z-10 bg-bg/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:sticky sm:top-0 sm:flex sm:h-screen sm:w-52 sm:shrink-0 sm:flex-col sm:p-4 sm:pt-8"
       >
         <Link to="/" className="mb-6 hidden px-4 text-3xl font-extrabold tracking-tight sm:block">
-          Daily
+          Picore
         </Link>
         <div className="flex sm:flex-col sm:gap-1">
           {tabs.map((tab) => (

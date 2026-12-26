@@ -69,7 +69,7 @@ describe('sauvegarde', () => {
     await other.delete()
   })
 
-  it('refuse un fichier qui n’est pas une sauvegarde Daily, sans rien écrire', async () => {
+  it('refuse un fichier qui n’est pas une sauvegarde Picore, sans rien écrire', async () => {
     expect(readBackup('pas du json')).toEqual({ ok: false, error: 'Ce fichier n’est pas un fichier JSON.' })
     expect(readBackup(JSON.stringify({ app: 'autre', version: 1, exportedAt: '', plays: [] })).ok).toBe(false)
   })

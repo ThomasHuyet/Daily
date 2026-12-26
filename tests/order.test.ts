@@ -87,7 +87,7 @@ describe('règles de « Remets dans l’ordre »', () => {
   })
 
   it('partage le score sans les événements ni les dates', () => {
-    expect(shareText(today, easy, [true, false, false])).toBe('Daily, « Remets dans l’ordre » du 26 décembre\nFacile : 1 sur 3\n✓ ✗ ✗')
+    expect(shareText(today, easy, [true, false, false])).toBe('Picore, « Remets dans l’ordre » du 26 décembre\nFacile : 1 sur 3\n✓ ✗ ✗')
   })
 })
 

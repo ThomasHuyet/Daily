@@ -55,7 +55,7 @@ describe('questions de « Que s’est-il passé ? »', () => {
     expect(fullDate('11-21', 1990)).toBe('21 novembre 1990')
     expect(fullDate('10-01', 2007)).toBe('1er octobre 2007')
     expect(fullDate('02-29', -44)).toBe('29 février 44 av. J.-C.')
-    expect(shareText(today, medium, true)).toBe('Daily, « Que s’est-il passé ? » du 26 décembre\nMoyen : trouvé ✓')
+    expect(shareText(today, medium, true)).toBe('Picore, « Que s’est-il passé ? » du 26 décembre\nMoyen : trouvé ✓')
     expect(shareText(today, easy, false)).toContain('Facile : raté ✗')
   })
 })

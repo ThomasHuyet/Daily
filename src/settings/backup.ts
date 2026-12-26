@@ -26,6 +26,7 @@ const dayListSchema = z.object({
  * la V1 sont facultatifs : une ancienne sauvegarde reste lisible.
  */
 export const backupSchema = z.object({
+  /** Ancien nom de l'app, gardé pour que les sauvegardes déjà faites restent lisibles. */
   app: z.literal('daily'),
   version: z.literal(1),
   exportedAt: z.string(),
@@ -78,7 +79,7 @@ export function readBackup(text: string): { ok: true; backup: Backup } | { ok: f
     return { ok: false, error: 'Ce fichier n’est pas un fichier JSON.' }
   }
   const parsed = backupSchema.safeParse(json)
-  return parsed.success ? { ok: true, backup: parsed.data } : { ok: false, error: 'Ce fichier n’est pas une sauvegarde Daily valide.' }
+  return parsed.success ? { ok: true, backup: parsed.data } : { ok: false, error: 'Ce fichier n’est pas une sauvegarde Picore valide.' }
 }
 
 /**

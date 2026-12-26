@@ -79,4 +79,4 @@ export const fullDate = (monthDay: string, year: number) => `${formatMonthDay(`2
 
 /** Résultat à envoyer : ni la date ni l'événement, pour ne pas gâcher la partie de l'ami. */
 export const shareText = (day: Day, level: GuessLevel, found: boolean) =>
-  `Daily, « ${GUESS_GAME.name} » du ${formatMonthDay(day)}\n${level.name} : ${found ? 'trouvé ✓' : 'raté ✗'}`
+  `Picore, « ${GUESS_GAME.name} » du ${formatMonthDay(day)}\n${level.name} : ${found ? 'trouvé ✓' : 'raté ✗'}`
