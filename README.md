@@ -50,7 +50,7 @@ api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titre
 api/ephemeride.ts fonction serveur : événements d'un jour de l'année, lus sur Wikipédia (cache d'un jour)
 src/packet/      paquet du jour : choix des cartes, pile à glisser, « Tout voir », partage
 src/events/      « Ce jour-là » : lecture et choix des événements
-src/order/       jeu maison « Remets dans l'ordre » : partie du jour, règles, lignes à glisser
+src/order/       jeu maison « Remets dans l'ordre » : niveaux, partie du jour, règles, lignes à glisser
 src/home/        bloc « Tes jeux du jour » de la page Jeux : jeux restants, ouverture de tous les jeux d'un coup
 src/today/       cartes du jour : citations et gestes utiles sourcés, choix selon la date
 src/settings/    réglages (jeux, sujets, mots-clés) et sauvegarde JSON

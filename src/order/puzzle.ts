@@ -1,23 +1,17 @@
 import type { HistoricEvent } from '../events/event'
 import { diffDays, formatMonthDay, type Day } from '../lib/days'
+import { ORDER_GAME, type Level } from './levels'
 
 /**
- * « Remets dans l'ordre », le jeu maison (spec V3) : les trois événements de « Ce jour-là »
- * à ranger du plus ancien au plus récent, en un essai par jour.
+ * « Remets dans l'ordre », le jeu maison (spec V3) : des événements arrivés un même jour de l'année,
+ * à ranger du plus ancien au plus récent, en un essai par jour et par niveau (voir levels.ts).
  *
  * Un ordre est une liste d'index dans `events` : [2, 0, 1] met le troisième événement en premier.
  */
-export const ORDER_GAME = { id: 'remets-dans-l-ordre', name: 'Remets dans l’ordre' } as const
-export const EVENT_COUNT = 3
 
-const PERMUTATIONS = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-] as const
+/** Tous les ordres possibles de `count` éléments. */
+const permutations = (count: number): number[][] =>
+  count === 0 ? [[]] : permutations(count - 1).flatMap((rest) => Array.from({ length: count }, (_, at) => rest.toSpliced(at, 0, count - 1)))
 
 const sortedYears = (events: readonly HistoricEvent[]) => events.map((e) => e.year).sort((a, b) => a - b)
 
@@ -29,15 +23,15 @@ export function checkOrder(events: readonly HistoricEvent[], order: readonly num
 export const scoreOf = (marks: readonly boolean[]) => marks.filter(Boolean).length
 
 /**
- * Événements dans l'ordre de départ du jour : le même pour tout le monde, et jamais déjà le bon.
- * `null` si le jour ne permet pas de jouer (moins de trois événements, ou tous de la même année).
+ * Événements dans l'ordre de départ du jour : le même pour tout le monde, et jamais plus d'un
+ * événement déjà à sa place. `null` si le jour ne permet pas de jouer (pas assez d'événements, ou tous de la même année).
  */
-export function mixEvents(events: readonly HistoricEvent[], day: Day): HistoricEvent[] | null {
-  if (events.length !== EVENT_COUNT) return null
+export function mixEvents(events: readonly HistoricEvent[], day: Day, count: number): HistoricEvent[] | null {
+  if (events.length !== count) return null
   const chronological = [...events].sort((a, b) => a.year - b.year)
-  const wrong = PERMUTATIONS.filter((p) => checkOrder(chronological, p).includes(false))
+  const wrong = permutations(count).filter((p) => scoreOf(checkOrder(chronological, p)) <= 1)
   // Le multiplicateur évite que le mélange suive le même cycle visible d'un jour à l'autre.
-  const pick = wrong[(Math.abs(diffDays('2026-12-01', day)) * 7 + Number(day.slice(5, 7))) % wrong.length]
+  const pick = wrong[(Math.abs(diffDays('2026-12-01', day)) * 13 + Number(day.slice(5, 7))) % wrong.length]
   return pick ? pick.flatMap((i) => chronological[i] ?? []) : null
 }
 
@@ -70,13 +64,14 @@ export function hideYears({ text, year }: HistoricEvent): string {
 
 export const yearLabel = (year: number) => (year < 0 ? `${-year} av. J.-C.` : String(year))
 
-export function verdict(score: number): string {
-  if (score === EVENT_COUNT) return 'Tout est dans l’ordre !'
-  return score === 0 ? 'Raté pour aujourd’hui.' : 'Un seul est à sa place.'
+export function verdict(score: number, count: number): string {
+  if (score === count) return 'Tout est dans l’ordre !'
+  if (score === 0) return 'Raté pour cette fois.'
+  return score === 1 ? 'Un seul est à sa place.' : 'Une partie est à sa place.'
 }
 
 /** Résultat à envoyer : ni les événements ni leurs dates, pour ne pas gâcher la partie de l'ami. */
-export function shareText(day: Day, marks: readonly boolean[]): string {
+export function shareText(day: Day, level: Level, marks: readonly boolean[]): string {
   const signs = marks.map((good) => (good ? '✓' : '✗')).join(' ')
-  return `Daily, « ${ORDER_GAME.name} » du ${formatMonthDay(day)} : ${scoreOf(marks)} sur ${EVENT_COUNT}\n${signs}`
+  return `Daily, « ${ORDER_GAME.name} » du ${formatMonthDay(day)}\n${level.name} : ${scoreOf(marks)} sur ${level.count}\n${signs}`
 }
