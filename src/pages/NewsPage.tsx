@@ -1,76 +1,148 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { db, type StoredHeadline } from '../games/db'
 import { dayOf } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { EDITION_SIZE } from '../news/edition'
 import type { Headline } from '../news/headline'
-import { FEEDS } from '../news/sources'
-import { lastDayHeadlines, markAllRead, markRead, topicsReadOn } from '../news/store'
+import { isCovered } from '../news/sources'
+import { headlinesSince, KEEP_DAYS, markAllRead, markRead, topicsReadOn, WEEK } from '../news/store'
 import { useEdition } from '../news/useEdition'
+import { useSubjects } from '../news/useSubjects'
 import {
   matchesKeywords,
   saveInterests,
   toggleFavorite,
   useFavorites,
   useInterests,
+  useSources,
   useTopicSettings,
   type Favorite,
 } from '../settings/settings'
+import { PAGE, SubjectCards } from '../subjects/SubjectCards'
+import { SubjectPage } from '../subjects/SubjectPage'
+import { sourceAndDate } from '../subjects/text'
 import { Card, Icon, PageTitle, ui } from '../ui/components'
+import { SourcesEditor } from '../ui/SourcesEditor'
 import { TabBar, type Tab } from '../ui/TabBar'
 import { TopicsEditor } from '../ui/TopicsEditor'
 
-const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 
 const INTERESTS = 'interets'
 const FAVORITES = 'favoris'
 
-/** Page News (spec V2) : un onglet par sujet suivi, puis « Mes intérêts » et « Favoris ». */
+const VIEWS = [
+  { id: 'semaine', name: 'Semaine' },
+  { id: 'mois', name: 'Mois' },
+  { id: 'themes', name: 'Thèmes' },
+] as const
+
+/**
+ * Page News (spec V3) : les sujets de la semaine, ceux du mois vus par plusieurs articles, ou les titres
+ * thème par thème. Tout tient dans l'adresse : le bouton Retour du téléphone referme une fiche.
+ */
 export function NewsPage() {
   const today = useToday()
-  const { status, refresh } = useEdition(today)
-  const recent = useLiveQuery(() => lastDayHeadlines(db), [])
+  const { status, refresh, complete } = useEdition(today)
   const editions = useLiveQuery(() => db.editions.toArray(), [])
   const topicsRead = useLiveQuery(() => topicsReadOn(db, today), [today])
-  const topics = useTopicSettings()
-  const interests = useInterests()
-  const favorites = useFavorites()
-  const [managing, setManaging] = useState(false)
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const view = VIEWS.find((v) => v.id === params.get('vue'))?.id ?? (params.has('onglet') ? 'themes' : 'semaine')
+  const subjects = useSubjects(view === 'mois' ? KEEP_DAYS : WEEK)
 
-  const manage = (
-    <button type="button" className={ui.onPage} onClick={() => setManaging(!managing)} aria-pressed={managing}>
-      <Icon name={managing ? 'check' : 'edit'} size={18} />
-      {managing ? 'Terminé' : 'Gérer'}
-    </button>
-  )
-
-  if (FEEDS.length === 0) {
-    return (
-      <>
-        <PageTitle subtitle="Les titres du jour, par sujet.">News</PageTitle>
-        <Card className="p-4 text-muted">Aucun média n’est encore branché : ils seront ajoutés après vérification de leurs conditions d’utilisation.</Card>
-      </>
-    )
-  }
-
+  const managing = params.get('regler')
   if (managing) {
     return (
       <>
-        <PageTitle subtitle="Tes sujets" action={manage}>
+        <PageTitle
+          action={
+            <button
+              type="button"
+              className={ui.onPage}
+              onClick={() => {
+                void complete()
+                setParams({ vue: view }, { replace: true })
+              }}
+            >
+              <Icon name="check" size={18} />
+              Terminé
+            </button>
+          }
+        >
           News
         </PageTitle>
-        <TopicsEditor />
+        {managing === 'sources' ? <SourcesEditor /> : <TopicsEditor />}
       </>
     )
   }
 
-  if (!recent || !topics || !interests || !favorites) return null
+  const link = params.get('sujet')
+  if (link) {
+    const subject = subjects?.find((s) => s.articles.some((a) => a.link === link))
+    if (!subjects) return null
+    // Ouverte depuis la liste, la fiche se referme en revenant en arrière : la liste garde sa position.
+    const back = () => (window.history.state?.idx > 0 ? void navigate(-1) : setParams({ vue: view }, { replace: true }))
+    if (subject) return <SubjectPage key={link} subject={subject} onBack={back} />
+  }
 
-  const followed = topics.filter((t) => t.followed)
+  const shown = view === 'mois' ? subjects?.filter((s) => s.articles.length > 1) : subjects
+  const count = Math.max(Number.parseInt(params.get('nombre') ?? '', 10) || PAGE, PAGE)
+  const failed = [...new Set((editions ?? []).flatMap((e) => e.failed))]
+
+  return (
+    <>
+      <PageTitle subtitle={topicsRead ? `${topicsRead} thème${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui` : undefined}>News</PageTitle>
+      <TabBar label="Période" panelId="panneau-vue" tabs={VIEWS} current={view} onSelect={(id) => setParams({ vue: id }, { replace: true })} />
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
+        <button type="button" onClick={() => void refresh()} disabled={status === 'loading'} className={`inline-flex min-h-11 items-center gap-1 ${ui.link}`}>
+          <Icon name="refresh" size={16} />
+          {status === 'loading' ? 'Chargement…' : 'Actualiser'}
+        </button>
+        {status === 'error' && <span className="text-danger">Impossible de joindre le serveur des news. Les titres déjà reçus restent affichés.</span>}
+        {failed.length > 0 && status !== 'error' && <span className="text-muted">Flux indisponible : {failed.join(', ')}.</span>}
+      </div>
+      <div role="tabpanel" id="panneau-vue" aria-label={VIEWS.find((v) => v.id === view)?.name}>
+        {view === 'themes' ? (
+          <ThemesView onManage={() => setParams({ vue: view, regler: 'themes' })} />
+        ) : (
+          shown &&
+          (shown.length > 0 ? (
+            <SubjectCards
+              subjects={shown}
+              count={count}
+              onMore={() => setParams({ vue: view, nombre: String(count + PAGE) }, { replace: true })}
+              linkTo={(s) => `?${new URLSearchParams({ vue: view, sujet: s.lead.link })}`}
+            />
+          ) : (
+            <Card className="p-5 text-muted">{emptyText(view, status === 'loading')}</Card>
+          ))
+        )}
+      </div>
+      <button type="button" onClick={() => setParams({ vue: view, regler: 'sources' })} className={`${ui.onPage} mt-2.5 min-h-14 w-full rounded-[20px] text-lg`}>
+        Choisir mes sources
+      </button>
+    </>
+  )
+}
+
+function emptyText(view: 'semaine' | 'mois', loading: boolean): string {
+  if (loading) return 'Les sujets arrivent…'
+  return view === 'mois' ? 'Aucun sujet n’a encore réuni deux articles ce mois-ci.' : 'Pas de sujet cette semaine dans les thèmes et les sources que tu as choisis.'
+}
+
+/** Onglet « Thèmes » : les titres par thème suivi, puis « Mes intérêts » et « Favoris ». */
+function ThemesView({ onManage }: { onManage: () => void }) {
+  const recent = useLiveQuery(() => headlinesSince(db, WEEK), [])
+  const topics = useTopicSettings()
+  const sources = useSources()
+  const interests = useInterests()
+  const favorites = useFavorites()
+  const [params, setParams] = useSearchParams()
+  if (!recent || !topics || !sources || !interests || !favorites) return null
+
+  const followed = topics.filter((t) => t.followed && isCovered(t.id, sources))
   const byTopic = new Map(followed.map((t) => [t.id, recent.filter((h) => h.topic === t.id && matchesKeywords(`${h.title} ${h.summary}`, t.keywords))]))
   const interesting = interests.length === 0 ? [] : uniqueByLink(recent.filter((h) => matchesKeywords(`${h.title} ${h.summary}`, interests)))
   const unread = (list: StoredHeadline[]) => list.filter((h) => !h.read).length
@@ -81,34 +153,25 @@ export function NewsPage() {
     { id: FAVORITES, name: 'Favoris', unread: 0 },
   ]
   const current = tabs.find((t) => t.id === params.get('onglet')) ?? tabs[0]
-  const select = (id: string) => setParams({ onglet: id }, { replace: true })
-  const failed = [...new Set((editions ?? []).flatMap((e) => e.failed))]
+  const select = (id: string) => setParams({ vue: 'themes', onglet: id }, { replace: true })
   const favoriteLinks = new Set(favorites.map((f) => f.link))
 
   let panel: ReactNode
   if (current?.id === FAVORITES) panel = <FavoritesPanel favorites={favorites} />
   else if (current?.id === INTERESTS) panel = <InterestsPanel interests={interests} headlines={interesting} favoriteLinks={favoriteLinks} />
-  else if (current) panel = <HeadlineList key={current.id} headlines={byTopic.get(current.id) ?? []} favoriteLinks={favoriteLinks} empty="Pas de titre dans les dernières 24 h." />
+  else if (current) panel = <HeadlineList key={current.id} headlines={byTopic.get(current.id) ?? []} favoriteLinks={favoriteLinks} empty="Pas de titre cette semaine." />
 
   return (
     <>
-      <PageTitle subtitle={topicsRead ? `${topicsRead} sujet${topicsRead > 1 ? 's' : ''} lu${topicsRead > 1 ? 's' : ''} aujourd’hui` : 'Les titres des dernières 24 h'} action={manage}>
-        News
-      </PageTitle>
-      <TabBar label="Sujets" panelId="panneau-news" tabs={tabs} current={current?.id} onSelect={select} />
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-sm">
-        <button type="button" onClick={() => void refresh()} disabled={status === 'loading'} className={`inline-flex items-center gap-1 ${ui.link}`}>
-          <Icon name="refresh" size={16} />
-          {status === 'loading' ? 'Chargement…' : 'Actualiser'}
-        </button>
-        {status === 'error' && <span className="text-danger">Impossible de joindre le serveur des news. Les titres déjà reçus restent affichés.</span>}
-        {failed.length > 0 && status !== 'error' && <span className="text-muted">Flux indisponible : {failed.join(', ')}.</span>}
-      </div>
+      <TabBar label="Thèmes" panelId="panneau-news" tabs={tabs} current={current?.id} onSelect={select} />
       <Swipe tabs={tabs} current={current?.id} onSelect={select}>
         <div role="tabpanel" id="panneau-news" aria-label={current?.name}>
           {panel}
         </div>
       </Swipe>
+      <button type="button" onClick={onManage} className={`${ui.onPage} mt-2.5 min-h-14 w-full rounded-[20px] text-lg`}>
+        Choisir mes thèmes
+      </button>
     </>
   )
 }
@@ -156,7 +219,7 @@ function HeadlineList({ headlines, favoriteLinks, empty }: { headlines: StoredHe
       ) : (
         <ul className="divide-y divide-line">
           {shown.map((h) => (
-            <HeadlineItem key={h.id} headline={h} read={h.read} favorite={favoriteLinks.has(h.link)} topic={h.topic} meta={`${h.source} · ${time.format(new Date(h.publishedAt))} · ${h.lang.toUpperCase()}`} summary={h.summary} />
+            <HeadlineItem key={h.id} headline={h} read={h.read} favorite={favoriteLinks.has(h.link)} topic={h.topic} meta={sourceAndDate(h)} summary={h.summary} />
           ))}
         </ul>
       )}
@@ -242,7 +305,7 @@ function InterestsPanel({ interests, headlines, favoriteLinks }: { interests: st
           </button>
         </form>
       </Card>
-      {interests.length > 0 && <HeadlineList headlines={headlines} favoriteLinks={favoriteLinks} empty="Aucun titre des dernières 24 h ne parle de tes intérêts." />}
+      {interests.length > 0 && <HeadlineList headlines={headlines} favoriteLinks={favoriteLinks} empty="Aucun titre de la semaine ne parle de tes intérêts." />}
     </div>
   )
 }
@@ -255,7 +318,7 @@ function FavoritesPanel({ favorites }: { favorites: Favorite[] }) {
       ) : (
         <ul className="divide-y divide-line">
           {favorites.map((f) => (
-            <HeadlineItem key={f.link} headline={f} read={false} favorite meta={`${f.source} · ${date.format(new Date(f.publishedAt))} · ${f.lang.toUpperCase()}`} />
+            <HeadlineItem key={f.link} headline={f} read={false} favorite meta={sourceAndDate(f)} />
           ))}
         </ul>
       )}

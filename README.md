@@ -6,13 +6,13 @@ D'abord pour Thomas, puis ses amis, puis le public si c'est validé. Gratuit et 
 
 ## État
 
-Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi et le paquet du jour. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (fonction serveur RSS, newsletter par sujet ; aucun média branché tant que leurs conditions ne sont pas vérifiées). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
+Spec V3 validée le 2026-12-26 (style « paquet de cartes »), livrée en cinq PR ; déjà faits : le style, le menu à quatre pages, la page Moi, le paquet du jour, les sujets et la page News. Pages Jeux (cartes-liens vers les jeux officiels, résultat collé facultatif ; onglets « À volonté » et « À plusieurs » pour les jeux non quotidiens), Aujourd'hui (le paquet du jour : cinq news, « Ce jour-là », citation, geste utile), Moi (calendrier, favoris, statistiques par jeu, accès aux réglages) et News (sujets de la semaine et du mois, fiche d'un sujet, titres par thème, choix des sources). Réglages (liste des jeux, sujets suivis et mots-clés, export et import).
 
 Fiche, décisions et idées du projet : vault [`ThomasHuyet/One-Piece`](https://github.com/ThomasHuyet/One-Piece), dossier `Agents/Ultron/Projets/Daily/`.
 
 ## Stack
 
-Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). Les news passent par une fonction serveur Vercel (`api/news.ts`), qui ne lit que les flux listés dans `src/news/sources.ts`.
+Base reprise d'[Optimizer](https://github.com/ThomasHuyet/Optimizer). Les news passent par une fonction serveur Vercel (`api/news.ts`), qui ne lit que les flux listés dans `src/news/sources.ts`. `api/repere.ts` et `api/ephemeride.ts` lisent Wikipédia en français.
 
 | Brique | Choix envisagé | Rôle |
 | --- | --- | --- |
@@ -44,7 +44,8 @@ npm run icons      # régénérer les icônes depuis public/favicon.svg
 src/App.tsx      navigation et liste des pages
 src/pages/       écrans : Aujourd'hui, News, Jeux, Moi, Réglages
 src/games/       jeux : liste par défaut, jeux non quotidiens (extras.ts, sans effet sur la journée), base locale (Dexie), jeux joués, liste de jeux de chaque jour, résultats collés, statistiques
-src/news/        news : sujets et flux autorisés, lecture RSS/Atom, édition du jour, stockage
+src/news/        news : thèmes, médias et flux autorisés, lecture RSS/Atom, stockage, regroupement par sujet
+src/subjects/    cartes et fiche d'un sujet
 api/news.ts      fonction serveur : lit les flux d'un sujet et renvoie les titres
 api/ephemeride.ts fonction serveur : événements d'un jour de l'année, lus sur Wikipédia (cache d'un jour)
 src/packet/      paquet du jour : choix des cartes, pile à glisser, « Tout voir », partage

@@ -1,5 +1,5 @@
 /**
- * Sujets et flux RSS de la V1.
+ * Sujets, médias et flux RSS.
  *
  * La fonction serveur (api/news.ts) ne lit que les flux de cette liste : elle
  * ne peut pas servir à charger un autre site. Ajouter un média = une PR, après
@@ -16,8 +16,11 @@ export const TOPICS: readonly Topic[] = [
   { id: 'politique-france', name: 'Politique France' },
   { id: 'politique-internationale', name: 'Politique internationale' },
   { id: 'tech', name: 'Tech et IA' },
-  { id: 'sciences', name: 'Sciences' },
+  { id: 'sciences', name: 'Sciences et santé' },
   { id: 'sport', name: 'Sport' },
+  { id: 'ecologie', name: 'Écologie' },
+  { id: 'economie', name: 'Économie' },
+  { id: 'culture', name: 'Culture et histoire' },
 ]
 
 export interface Feed {
@@ -33,12 +36,65 @@ const LE_MONDE = 'Le Monde'
 // Le nom « BBC News » est l'attribution demandée par la BBC (pas de logo).
 const BBC = 'BBC News'
 const GUARDIAN = 'The Guardian'
+const CONVERSATION = 'The Conversation'
+const BASTA = 'Basta!'
+const GLOBAL_VOICES = 'Global Voices'
+
+export interface Media {
+  /** Nom affiché, et `source` de ses articles. */
+  name: string
+  family: 'independant' | 'grand' | 'abonnes'
+  note: string
+  /**
+   * Usage permis par ses conditions : « personnel » (à retirer avant d'inviter des amis),
+   * « gratuit » (app gratuite et sans pub), « commercial » (sans restriction de ce côté).
+   */
+  use: 'personnel' | 'gratuit' | 'commercial'
+}
+
+export const FAMILIES: readonly { id: Media['family']; name: string }[] = [
+  { id: 'independant', name: 'Médias indépendants' },
+  { id: 'grand', name: 'Grands médias' },
+  { id: 'abonnes', name: 'Réservés aux abonnés' },
+]
 
 /**
- * Médias vérifiés le 17/12/2026 (détail dans la fiche Daily du vault).
- * franceinfo, Le Monde et The Guardian : usage personnel et non commercial uniquement.
+ * Médias vérifiés le 17/12/2026 et le 25/12/2026 (détail dans la fiche Daily du vault).
+ * On n'affiche que le titre, l'introduction et le lien, sans les modifier.
  */
+export const MEDIAS: readonly Media[] = [
+  { name: CONVERSATION, family: 'independant', note: 'Des chercheurs expliquent l’actualité', use: 'commercial' },
+  { name: BASTA, family: 'independant', note: 'Média engagé : social, écologie, démocratie', use: 'gratuit' },
+  { name: GLOBAL_VOICES, family: 'independant', note: 'Le monde raconté par ses habitants, traduit en français', use: 'commercial' },
+  { name: FRANCEINFO, family: 'grand', note: 'L’info en continu du service public', use: 'personnel' },
+  { name: BBC, family: 'grand', note: 'Service public britannique, en anglais', use: 'personnel' },
+  { name: GUARDIAN, family: 'grand', note: 'Quotidien britannique, en anglais', use: 'personnel' },
+  { name: LE_MONDE, family: 'abonnes', note: 'La plupart des articles demandent un abonnement', use: 'personnel' },
+]
+
+/** Médias activés sur un nouvel appareil : ceux qui acceptent d'être repris dans une app gratuite. */
+export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES]
+/** Appareil qui utilisait déjà Daily : les médias gratuits qu'il lisait restent activés. */
+export const EARLIER_SOURCES: readonly string[] = [...DEFAULT_SOURCES, FRANCEINFO, BBC, GUARDIAN]
+
+/** Sections de The Conversation reprises (pas tout le site), avec leur sujet dans Daily. */
+const CONVERSATION_SECTIONS: readonly [section: string, topic: string][] = [
+  ['education', 'france'],
+  ['international', 'monde'],
+  ['politique', 'politique-france'],
+  ['technologie', 'tech'],
+  ['sante', 'sciences'],
+  ['environnement', 'ecologie'],
+  ['economie', 'economie'],
+  ['arts', 'culture'],
+  ['histoire', 'culture'],
+]
+
 export const FEEDS: readonly Feed[] = [
+  ...CONVERSATION_SECTIONS.map(([section, topic]): Feed => ({ source: CONVERSATION, topic, lang: 'fr', url: `https://theconversation.com/fr/${section}/articles.atom` })),
+  { source: BASTA, topic: 'france', lang: 'fr', url: 'https://basta.media/spip.php?page=backend' },
+  { source: GLOBAL_VOICES, topic: 'monde', lang: 'fr', url: 'https://fr.globalvoices.org/feed/' },
+
   { source: FRANCEINFO, topic: 'france', lang: 'fr', url: 'https://www.franceinfo.fr/france.rss' },
   { source: LE_MONDE, topic: 'france', lang: 'fr', url: 'https://www.lemonde.fr/societe/rss_full.xml' },
 
@@ -70,6 +126,9 @@ export const FEEDS: readonly Feed[] = [
 ]
 
 /** Médias dont la plupart des articles sont réservés aux abonnés : jamais dans le paquet du jour. */
-export const SUBSCRIBER_ONLY: ReadonlySet<string> = new Set([LE_MONDE])
+export const SUBSCRIBER_ONLY: ReadonlySet<string> = new Set(MEDIAS.filter((m) => m.family === 'abonnes').map((m) => m.name))
 
 export const feedsOf = (topicId: string) => FEEDS.filter((feed) => feed.topic === topicId)
+
+/** Sujets qu'au moins un des médias choisis alimente. */
+export const isCovered = (topicId: string, sources: readonly string[]) => FEEDS.some((f) => f.topic === topicId && sources.includes(f.source))

@@ -15,7 +15,7 @@ const headline = (title: string, publishedAt: string, link = `https://media.exam
   link,
   summary: '',
   publishedAt,
-  source: 'Média fictif',
+  source: 'Basta!',
   lang: 'fr',
 })
 
@@ -66,13 +66,13 @@ describe('stockage des news', () => {
   })
 
   const now = new Date('2026-12-17T12:00:00Z')
-  const fetcher = vi.fn(async () => ({ topic: 'tech', headlines: [headline('Un', '2026-12-17T10:00:00.000Z')], failed: ['Autre média'] }))
+  const fetcher = vi.fn(async () => ({ topic: 'tech', headlines: [headline('Un', '2026-12-17T10:00:00.000Z')], failed: ['The Conversation', 'Le Monde'] }))
 
   it('prépare une édition par jour et garde l’état « lu »', async () => {
     expect(await needsRefresh(db, 'tech', '2026-12-17')).toBe(true)
     await refreshTopic(db, 'tech', fetcher, now)
     expect(await needsRefresh(db, 'tech', '2026-12-17')).toBe(false)
-    expect((await db.editions.get('tech'))?.failed).toEqual(['Autre média'])
+    expect((await db.editions.get('tech'))?.failed).toEqual(['The Conversation'])
 
     const [stored] = await db.headlines.toArray()
     await db.headlines.update(stored!.id, { read: true })
@@ -81,9 +81,9 @@ describe('stockage des news', () => {
     expect((await db.headlines.get(stored!.id))?.read).toBe(true)
   })
 
-  it('efface les titres de plus de 7 jours', async () => {
+  it('efface les titres de plus d’un mois', async () => {
     await db.headlines.bulkPut([
-      { ...headline('Vieux', '2026-12-09T10:00:00.000Z'), id: 'tech:vieux', topic: 'tech', day: '2026-12-09', read: false },
+      { ...headline('Vieux', '2026-11-09T10:00:00.000Z'), id: 'tech:vieux', topic: 'tech', day: '2026-11-09', read: false },
       { ...headline('Récent', '2026-12-15T10:00:00.000Z'), id: 'tech:recent', topic: 'tech', day: '2026-12-15', read: false },
     ])
     await purgeOld(db, '2026-12-17')

@@ -41,6 +41,11 @@ export function plain(html: string, max: number): string {
   return stripped.length > max ? `${stripped.slice(0, max - 1).trimEnd()}…` : stripped
 }
 
+/** Introduction seule : certains flux (Basta!, Global Voices) ajoutent après elle des liens ou des mots-clés. */
+function intro(html: string): string {
+  return /<p[^>]*>([\s\S]*?)<\/p>/i.exec(html)?.[1] ?? html
+}
+
 function atomLink(value: unknown): string {
   const links = asArray(value as Record<string, string> | Record<string, string>[])
   const alternate = links.find((l) => typeof l === 'object' && (!l.rel || l.rel === 'alternate')) ?? links[0]
@@ -73,7 +78,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
     const parsed = headlineSchema.safeParse({
       title: plain(item.title, 300),
       link: item.link.trim(),
-      summary: plain(item.summary, 400),
+      summary: plain(intro(item.summary), 400),
       publishedAt: Number.isNaN(date.getTime()) ? '' : date.toISOString(),
       source: feed.source,
       lang: feed.lang,
