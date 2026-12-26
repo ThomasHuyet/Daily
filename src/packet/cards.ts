@@ -17,7 +17,7 @@ interface Base {
   label: string
 }
 export type PacketCard = Base &
-  ({ kind: 'news'; headline: StoredHeadline; subject: Subject } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'end' })
+  ({ kind: 'news'; /** Nom du thème, toujours affiché au recto. */ topic?: string; headline: StoredHeadline; subject: Subject } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'end' })
 
 /** Couleurs de la maquette : jaune pour le sujet du jour, puis une par carte de la semaine. */
 export const NEWS_TONES: readonly Tone[] = ['yellow', 'sky', 'pink', 'forest', 'lilac']
@@ -42,6 +42,7 @@ export function buildCards({ day, news, themes, subjects = [], events, quote, fa
     id: headline.link,
     tone: NEWS_TONES[i % NEWS_TONES.length] ?? 'yellow',
     label: i === 0 ? 'Le sujet du jour' : themes && !themes.includes(headline.topic) ? 'Pour changer' : (topicName(headline.topic) ?? 'La semaine'),
+    topic: topicName(headline.topic),
     headline,
     subject: subjectOf(subjects, headline),
   }))

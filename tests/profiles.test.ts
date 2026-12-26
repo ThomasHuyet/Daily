@@ -71,8 +71,8 @@ describe('les cinq cartes de l’accueil', () => {
     const list = [news('ecologie', 'Seul'), news('monde', 'Ailleurs'), news('tech', 'Plus loin')]
     const cards = selectNews(list, { now, topics, themes: ecology })
     expect(cards).toHaveLength(3)
-    const labels = buildCards({ day: today, news: cards, themes: ecology, events: [] }).map((c) => c.label)
-    expect(labels.slice(0, 3)).toEqual(['Le sujet du jour', 'Pour changer', 'Pour changer'])
+    const labels = buildCards({ day: today, news: cards, themes: ecology, events: [] }).map((c) => [c.label, c.kind === 'news' && c.topic])
+    expect(labels.slice(0, 3)).toEqual([['Le sujet du jour', 'Écologie'], ['Pour changer', 'Monde'], ['Pour changer', 'Tech']])
   })
 })
 
