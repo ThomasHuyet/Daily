@@ -22,6 +22,9 @@ export function isMonthDay(value: string): boolean {
 /** Légendes de photo restées dans le texte : « (en orange) », « (photo) ». */
 const CAPTION = /\s*\((?:en (?:orange|vert|rouge|bleu|jaune|noir|blanc|gris|rose|violet)|photo|illustration|image|ci-contre|à gauche|à droite|au centre)[^)]*\)/gi
 
+/** Page d'une année ou d'un jour (« 1997 », « 21 novembre ») : elle n'explique pas l'événement. */
+const DATE_PAGE = /\/wiki\/(\d+|\d{1,2}(er)?_[^_]+)$/
+
 /** Lit la réponse de Wikipédia. Les entrées incomplètes sont ignorées. */
 export function parseEvents(json: unknown): HistoricEvent[] {
   const list = (json as { events?: unknown })?.events
@@ -31,7 +34,7 @@ export function parseEvents(json: unknown): HistoricEvent[] {
     const parsed = eventSchema.safeParse({
       year: item?.year,
       text: text.charAt(0).toUpperCase() + text.slice(1),
-      url: item?.pages?.[0]?.content_urls?.desktop?.page,
+      url: item?.pages?.map((p) => p?.content_urls?.desktop?.page).find((page) => typeof page === 'string' && !DATE_PAGE.test(page)),
     })
     return parsed.success ? [parsed.data] : []
   })

@@ -39,6 +39,22 @@ describe('choix des news du paquet', () => {
     expect(titles(selectNews(list, { now, topics }))).toEqual(['Gardé'])
   })
 
+  it('reconnaît le même article dans deux flux malgré un suffixe de suivi différent', () => {
+    const link = 'https://exemple.test/article'
+    const list = [news('france', 'Bref', 1, { link: `${link}#flux-france` }), news('monde', 'Bref', 1, { link: `${link}#flux-monde` })]
+    expect(selectNews(list, { now, topics })).toHaveLength(1)
+  })
+
+  it('ne rapproche pas deux articles sur un nom cité partout', () => {
+    const list = [
+      news('france', 'Emmanuel Macron visite un musée', 3),
+      news('france', 'Emmanuel Macron parle du budget', 4),
+      news('tech', 'Le site des amendes piraté', 9),
+      news('tech', 'Amendes : ce que contient le fichier piraté', 40),
+    ]
+    expect(selectNews(list, { now, topics })[0]?.title).toBe('Le site des amendes piraté')
+  })
+
   it('ne ressert ni les articles ni le sujet du jour de la veille', () => {
     const yesterday = news('france', 'Une tempête fictive traverse la Bretagne', 30)
     const list = [yesterday, news('france', 'La Bretagne après la tempête', 2), news('monde', 'Autre sujet', 4)]
@@ -98,6 +114,12 @@ describe('Ce jour-là', () => {
     const events = parseEvents({ events: [raw(1991, 'le pays (en orange) change de nom.'), raw(1992, 'Piégé', 'https://evil.example/'), { year: 1 }] })
     expect(events.map((e) => e.text)).toEqual(['Le pays change de nom.'])
     expect(parseEvents('<html>')).toEqual([])
+  })
+
+  it('évite les pages d’une année ou d’un jour', () => {
+    const page = (name: string) => ({ content_urls: { desktop: { page: `https://fr.wikipedia.org/wiki/${name}` } } })
+    const [event] = parseEvents({ events: [{ year: 2004, text: 'Vote.', pages: [page('1997'), page('21_novembre'), page('26_d%C3%A9cembre'), page('Ukraine')] }] })
+    expect(event?.url).toBe('https://fr.wikipedia.org/wiki/Ukraine')
   })
 
   it('choisit trois époques différentes', () => {
