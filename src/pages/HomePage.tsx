@@ -1,5 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
+import { db } from '../games/db'
 import { formatMonthDay, formatWeekday, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { homeThemes } from '../news/profiles'
@@ -15,12 +17,21 @@ import { FACTS } from '../today/facts'
 import { pickOfDay } from '../today/pick'
 import { QUOTES } from '../today/quotes'
 import { Icon, ui } from '../ui/components'
+import { isFirstVisit } from '../welcome/store'
+import { WelcomePage } from './WelcomePage'
+
+/** Les questions de la première visite sur un appareil neuf, sinon le paquet du jour. Rien ne se charge avant la réponse. */
+export function HomePage() {
+  const first = useLiveQuery(() => isFirstVisit(db), [])
+  if (first === undefined) return null
+  return first ? <WelcomePage /> : <TodayPage />
+}
 
 /**
  * Page Aujourd'hui (spec V3) : le paquet du jour, une grande carte à la fois.
  * Sur PC, la carte ouverte est à gauche et le reste du paquet à droite.
  */
-export function HomePage() {
+function TodayPage() {
   const today = useToday()
   const { packet, status } = usePacket(today)
   const shown = useTodayCard()

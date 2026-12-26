@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { exportBackup, importBackup, readBackup, type Backup } from '../settings/backup'
@@ -16,6 +17,7 @@ export function SettingsPage() {
         <ThemeSettings />
         <TodayCardSettings />
         <BackupSettings />
+        <WelcomeAgain />
         <About />
       </div>
     </>
@@ -64,6 +66,18 @@ function TodayCardSettings() {
           {label}
         </label>
       ))}
+    </Card>
+  )
+}
+
+function WelcomeAgain() {
+  return (
+    <Card>
+      <h2 className="mb-1 font-bold">Questions de départ</h2>
+      <p className="mb-3 text-sm text-muted">Tes thèmes, tes médias et tes jeux, comme à la première visite. Tes réponses actuelles sont déjà cochées.</p>
+      <Link to="/bienvenue" className={ui.secondary}>
+        Revoir les questions
+      </Link>
     </Card>
   )
 }
