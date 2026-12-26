@@ -38,6 +38,9 @@ export function diffDays(from: Day, to: Day): number {
   return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / MS_PER_DAY)
 }
 
+/** Lundi de la semaine de ce jour. */
+export const mondayOf = (day: Day): Day => addDays(day, -((toUtc(day).getUTCDay() + 6) % 7))
+
 /** Le plus tardif des deux jours (le format texte se compare dans l'ordre). */
 export function maxDay(a: Day, b: Day): Day {
   return a > b ? a : b

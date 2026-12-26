@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { Fragment, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { TOPICS } from '../news/sources'
 import { isOneSided, mediasOf, type Subject } from '../news/subjects'
@@ -100,17 +100,23 @@ interface SubjectRowProps {
   tone: number
   /** Affiche le thème de chaque carte (inutile si la rangée porte déjà son nom). */
   topic?: boolean
+  /** Carte d'une autre nature, glissée en deuxième position. */
+  extra?: ReactNode
 }
 
 /** Rangée de sujets : un thème, ou « Mes intérêts ». */
-export function SubjectRow({ id, label, subjects, linkTo, tone, topic = false }: SubjectRowProps) {
+export function SubjectRow({ id, label, subjects, linkTo, tone, topic = false, extra }: SubjectRowProps) {
   return (
     <CardRow id={id} label={label}>
       {subjects.map((s, i) => (
-        <li key={s.lead.id} className={rowItem}>
-          <SubjectCard subject={s} index={tone + i} to={linkTo(s)} topic={topic} />
-        </li>
+        <Fragment key={s.lead.id}>
+          <li className={rowItem}>
+            <SubjectCard subject={s} index={tone + i + (extra && i > 0 ? 1 : 0)} to={linkTo(s)} topic={topic} />
+          </li>
+          {i === 0 && extra && <li className={rowItem}>{extra}</li>}
+        </Fragment>
       ))}
+      {subjects.length === 0 && extra && <li className={rowItem}>{extra}</li>}
     </CardRow>
   )
 }
