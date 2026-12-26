@@ -6,7 +6,7 @@ import { markRead } from '../news/store'
 import { isOneSided, otherView } from '../news/subjects'
 import { useReference } from '../news/useSubjects'
 import { OtherView, SourceNote } from '../subjects/SourceNote'
-import { othersTitle, sourceAndDate } from '../subjects/text'
+import { byline, othersTitle, sourceAndDate } from '../subjects/text'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { Icon, ui } from '../ui/components'
 import { coverageOf, shareOf, summaryOf, titleSize, type PacketCard } from './cards'
@@ -200,6 +200,7 @@ function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFli
     >
       <h2 className="mt-3 text-[1.6rem] leading-[1.1] font-extrabold tracking-tight">{headline.title}</h2>
       {headline.summary && <p className="mt-3 text-lg leading-[1.38]">{headline.summary}</p>}
+      {byline(headline) && <p className="mt-3 text-sm">{byline(headline)}</p>}
       <SourceNote source={headline.source} full className="mt-3" />
       {isOneSided(subject) && <p className="mt-3 font-semibold">Un seul point de vue disponible</p>}
       {reference && (
@@ -219,7 +220,10 @@ function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFli
               <li key={h.link}>
                 <a href={h.link} target="_blank" rel="noopener noreferrer" onClick={() => void markRead(db, h.link, h.topic, dayOf())} className="block py-2.5 leading-snug font-medium hover:underline">
                   {h.title}
-                  <span className="mt-0.5 block text-sm font-normal">{sourceAndDate(h)}</span>
+                  <span className="mt-0.5 block text-sm font-normal">
+                    {sourceAndDate(h)}
+                    {h.author && `, par ${h.author}`}
+                  </span>
                 </a>
               </li>
             ))}

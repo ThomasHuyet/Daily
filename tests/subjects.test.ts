@@ -174,6 +174,18 @@ describe('choix des sources', () => {
     db.close()
   })
 
+  it('ajoute les médias ouverts récents au choix déjà fait, sans remettre ceux qui ont été retirés', async () => {
+    const name = `test-${Math.random()}`
+    names.push(name)
+    const old = new Dexie(name)
+    old.version(5).stores({ plays: 'id, day, gameId', headlines: 'id, topic, publishedAt', editions: 'topic', settings: 'key', days: 'day' })
+    await old.table('settings').put({ key: 'sources', value: ['The Conversation'] })
+    old.close()
+    const db = openDb(name)
+    expect((await loadSources(db)).sort()).toEqual(['Le Taurillon', 'The Conversation', 'Vie publique'])
+    db.close()
+  })
+
   it('suit la sauvegarde ; une ancienne sauvegarde garde les médias d’alors', async () => {
     const db = open()
     await saveSources(db, ['Le Monde'])
