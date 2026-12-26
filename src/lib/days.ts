@@ -57,9 +57,9 @@ export function formatWeekday(day: Day): string {
   return weekdayFormatter.format(toUtc(day))
 }
 
-/** « 25 décembre » */
+/** « 25 décembre », « 1er janvier » */
 export function formatMonthDay(day: Day): string {
-  return monthDayFormatter.format(toUtc(day))
+  return monthDayFormatter.format(toUtc(day)).replace(/^1 /, '1er ')
 }
 
 /** « lun. 21 déc. » */

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { db, type Play } from '../games/db'
 import { playId } from '../games/plays'
 import { formatMonthDay, type Day } from '../lib/days'
-import { share } from '../packet/share'
+import { LevelPicker, LoadError, ShareResult, WikipediaCredit } from '../ui/houseGame'
 import { Card, Icon, Streak, ui } from '../ui/components'
 import { LEVELS, ORDER_GAME, type Level, type LevelId } from './levels'
 import { checkOrder, scoreOf, shareText, solution, verdict, yearLabel } from './puzzle'
@@ -51,27 +51,7 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
         <h2 className="text-[28px] leading-none font-extrabold tracking-tight">{ORDER_GAME.name}</h2>
         {streak > 0 && <Streak days={streak} label={`Série de ${ORDER_GAME.name}`} />}
       </div>
-      {offered.length > 1 && (
-        <div role="group" aria-label="Niveau de difficulté" className="mt-4 flex gap-1 rounded-2xl bg-surface-2 p-1">
-          {offered.map(({ level: l, play: done }) => (
-            <button
-              key={l.id}
-              type="button"
-              aria-pressed={l.id === level.id}
-              onClick={() => setLevelId(l.id)}
-              className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl px-1 font-semibold focus-visible:ring-2 focus-visible:ring-fg focus-visible:outline-none ${l.id === level.id ? 'bg-accent text-on-accent' : ''}`}
-            >
-              {l.name}
-              {done && (
-                <>
-                  <Icon name="check" size={16} />
-                  <span className="sr-only">, joué</span>
-                </>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      <LevelPicker levels={offered.map(({ level: l, play: done }) => ({ id: l.id, name: l.name, done: done !== null }))} current={level.id} onSelect={setLevelId} />
       {play ? (
         <Result key={level.id} level={level} puzzle={puzzle} play={play} today={today} justPlayed={justPlayed === level.id} />
       ) : puzzle && puzzle.events.length > 0 ? (
@@ -89,19 +69,12 @@ export function OrderCard({ today, streak }: { today: Day; streak: number }) {
       ) : puzzle ? (
         <p className="mt-3">Pas assez d’événements pour jouer aujourd’hui. À demain !</p>
       ) : status === 'error' ? (
-        <>
-          <p className="mt-3">Impossible de charger les événements du jour. Vérifie ta connexion.</p>
-          <button
-            type="button"
-            className={`mt-3 ${ui.primary}`}
-            onClick={() => {
-              setStatus('loading')
-              setAttempt(attempt + 1)
-            }}
-          >
-            Réessayer
-          </button>
-        </>
+        <LoadError
+          onRetry={() => {
+            setStatus('loading')
+            setAttempt(attempt + 1)
+          }}
+        />
       ) : (
         <p className="mt-3" role="status">
           La partie du jour se prépare…
@@ -135,18 +108,11 @@ function Board({ level, puzzle, order, onChange, onSubmit }: BoardProps) {
 
 /** Après l'essai : le score et le partage. La réponse est ouverte tout de suite, puis repliée aux visites suivantes. */
 function Result({ level, puzzle, play, today, justPlayed }: { level: Level; puzzle: Puzzle | null; play: Play; today: Day; justPlayed: boolean }) {
-  const [message, setMessage] = useState('')
   // Après l'import d'une sauvegarde, le score est connu mais pas l'ordre donné.
   if (!puzzle?.answer) return <p className="mt-3">Déjà joué aujourd’hui : {play.result}. À demain !</p>
 
   const marks = checkOrder(puzzle.events, puzzle.answer)
   const score = scoreOf(marks)
-  const text = shareText(today, level, marks)
-
-  async function send() {
-    const outcome = await share({ text })
-    setMessage(outcome === 'copied' ? 'Copié : colle-le dans un message à ton ami.' : outcome === 'failed' ? 'Le partage n’a pas marché sur ce navigateur.' : '')
-  }
 
   return (
     <>
@@ -172,21 +138,9 @@ function Result({ level, puzzle, play, today, justPlayed }: { level: Level; puzz
             </li>
           ))}
         </ol>
-        <p className="mt-2 text-sm">
-          Textes de Wikipédia, années cachées pendant la partie,{' '}
-          <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer" className="underline">
-            licence CC BY-SA 4.0
-          </a>
-          .
-        </p>
+        <WikipediaCredit />
       </details>
-      <button type="button" className={`mt-3 min-h-13 w-full text-lg ${ui.primary}`} onClick={() => void send()}>
-        <Icon name="send" size={20} />
-        Envoyer mon résultat
-      </button>
-      <p role="status" className="text-sm font-medium not-empty:mt-2">
-        {message}
-      </p>
+      <ShareResult text={shareText(today, level, marks)} />
     </>
   )
 }
