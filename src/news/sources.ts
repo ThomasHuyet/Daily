@@ -44,7 +44,10 @@ export interface Media {
   /** Nom affiché, et `source` de ses articles. */
   name: string
   family: 'independant' | 'grand' | 'abonnes'
+  /** Comment le média se présente, en quelques mots (affiché sur les cartes). */
   note: string
+  /** Média qui défend un point de vue : la fiche le rappelle. */
+  engaged?: boolean
   /**
    * Usage permis par ses conditions : « personnel » (à retirer avant d'inviter des amis),
    * « gratuit » (app gratuite et sans pub), « commercial » (sans restriction de ce côté).
@@ -64,13 +67,15 @@ export const FAMILIES: readonly { id: Media['family']; name: string }[] = [
  */
 export const MEDIAS: readonly Media[] = [
   { name: CONVERSATION, family: 'independant', note: 'Des chercheurs expliquent l’actualité', use: 'commercial' },
-  { name: BASTA, family: 'independant', note: 'Média engagé : social, écologie, démocratie', use: 'gratuit' },
+  { name: BASTA, family: 'independant', note: 'Média engagé : social, écologie, démocratie', engaged: true, use: 'gratuit' },
   { name: GLOBAL_VOICES, family: 'independant', note: 'Le monde raconté par ses habitants, traduit en français', use: 'commercial' },
   { name: FRANCEINFO, family: 'grand', note: 'L’info en continu du service public', use: 'personnel' },
   { name: BBC, family: 'grand', note: 'Service public britannique, en anglais', use: 'personnel' },
   { name: GUARDIAN, family: 'grand', note: 'Quotidien britannique, en anglais', use: 'personnel' },
   { name: LE_MONDE, family: 'abonnes', note: 'La plupart des articles demandent un abonnement', use: 'personnel' },
 ]
+
+export const mediaOf = (source: string) => MEDIAS.find((m) => m.name === source)
 
 /** Médias activés sur un nouvel appareil : ceux qui acceptent d'être repris dans une app gratuite. */
 export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES]

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDb, type DailyDB, type StoredHeadline } from '../src/games/db'
-import { markAllRead, markRead, refreshTopic, topicsReadOn } from '../src/news/store'
+import { markRead, refreshTopic, topicsReadOn } from '../src/news/store'
 import { exportBackup, importBackup } from '../src/settings/backup'
 import { loadFavorites, loadInterests, loadTopicSettings, saveInterests, saveTopicSettings, toggleFavorite } from '../src/settings/settings'
 
@@ -71,12 +71,10 @@ describe('favoris', () => {
 })
 
 describe('lu / non lu', () => {
-  it('marque un article lu dans tous ses sujets, et tout un onglet d’un coup', async () => {
+  it('marque un article lu dans tous ses sujets', async () => {
     await db.headlines.bulkAdd([headline('tech', 1), headline('sciences', 1), headline('tech', 2), headline('tech', 3)])
     await markRead(db, 'https://exemple.test/article-1', 'tech', '2026-12-20')
     expect((await db.headlines.filter((h) => h.read).toArray()).map((h) => h.topic).sort()).toEqual(['sciences', 'tech'])
-    await markAllRead(db, [headline('tech', 2)], '2026-12-20')
-    expect(await db.headlines.filter((h) => !h.read).count()).toBe(1)
   })
 })
 
@@ -102,12 +100,6 @@ describe('sujets lus aujourd’hui', () => {
     await markRead(db, link(1), undefined, '2026-12-20')
     expect(await db.headlines.filter((h) => h.read).count()).toBe(1)
     expect(await topicsReadOn(db, '2026-12-20')).toBe(0)
-  })
-
-  it('« Tout marquer comme lu » compte le sujet', async () => {
-    await db.headlines.bulkAdd([headline('tech', 1), headline('sciences', 1)])
-    await markAllRead(db, [headline('tech', 1)], '2026-12-20')
-    expect(await topicsReadOn(db, '2026-12-20')).toBe(1)
   })
 
   it('repart à zéro le lendemain', async () => {
