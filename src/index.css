@@ -49,7 +49,10 @@
 .tone-pink,
 .tone-lilac,
 .tone-orange,
-.tone-lime {
+.tone-lime,
+.tone-white,
+.tone-forest,
+.tone-ink {
   color-scheme: light;
   --surface-2: rgb(255 255 255 / 0.45);
   --line: rgb(0 0 0 / 0.16);
@@ -61,6 +64,7 @@
   --accent-ink: var(--ink);
   --on-accent: #ffffff;
   --mint: var(--ink);
+  --button: #ffffff;
   color: var(--ink);
 }
 .tone-yellow {
@@ -88,6 +92,31 @@
   --ink: #12372a;
 }
 
+/* Blanche aussi en sombre : la carte « Ce jour-là ». */
+.tone-white {
+  --surface: #ffffff;
+  --surface-2: #e4eee8;
+  --ink: #12372a;
+  --button: #e4eee8;
+}
+/* Cartes foncées : texte blanc, bouton clair. */
+.tone-forest {
+  --surface: #1f6b4e;
+  --surface-2: rgb(255 255 255 / 0.16);
+  --line: rgb(255 255 255 / 0.3);
+  --ink: #ffffff;
+  --on-accent: #12372a;
+  --button: rgb(255 255 255 / 0.2);
+}
+.tone-ink {
+  --surface: #12372a;
+  --surface-2: rgb(255 255 255 / 0.16);
+  --ink: #ffffff;
+  --accent: #ffd84d;
+  --accent-hover: #ffe37d;
+  --on-accent: #12372a;
+}
+
 @theme inline {
   --font-sans: 'Gabarito Variable', ui-sans-serif, system-ui, sans-serif;
   --color-bg: var(--bg);
@@ -110,6 +139,19 @@ body {
   color: var(--fg);
 }
 
+/* Paquet du jour : une carte se retourne quand on demande son verso. */
+@keyframes flip {
+  from {
+    transform: perspective(1200px) rotateY(80deg);
+  }
+  to {
+    transform: perspective(1200px) rotateY(0);
+  }
+}
+.flip {
+  animation: flip 220ms ease-out;
+}
+
 /* Petite animation quand un jeu passe à « fait » ; coupée si l'appareil demande moins de mouvement. */
 @keyframes pop {
   from {
@@ -123,7 +165,8 @@ body {
   animation: pop 200ms ease-out;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pop {
+  .pop,
+  .flip {
     animation: none;
   }
 }

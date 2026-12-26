@@ -46,6 +46,19 @@ export function maxDay(a: Day, b: Day): Day {
 const formatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
 const longFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 
+const weekdayFormatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+const monthDayFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+/** « vendredi 25 décembre » */
+export function formatWeekday(day: Day): string {
+  return weekdayFormatter.format(toUtc(day))
+}
+
+/** « 25 décembre » */
+export function formatMonthDay(day: Day): string {
+  return monthDayFormatter.format(toUtc(day))
+}
+
 /** « lun. 21 déc. » */
 export function formatDay(day: Day): string {
   return formatter.format(toUtc(day))

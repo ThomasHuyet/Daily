@@ -69,4 +69,7 @@ export const FEEDS: readonly Feed[] = [
   { source: GUARDIAN, topic: 'sport', lang: 'en', url: 'https://www.theguardian.com/sport/rss' },
 ]
 
+/** Médias dont la plupart des articles sont réservés aux abonnés : jamais dans le paquet du jour. */
+export const SUBSCRIBER_ONLY: ReadonlySet<string> = new Set([LE_MONDE])
+
 export const feedsOf = (topicId: string) => FEEDS.filter((feed) => feed.topic === topicId)

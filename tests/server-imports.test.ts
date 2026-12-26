@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 // Sur Vercel, la fonction serveur tourne en Node sans bundler : un import relatif
 // sans extension « .js » fait planter la fonction (erreur 500 à chaque appel).
-const SERVER_FILES = ['api/news.ts', 'src/news/parse.ts', 'src/news/headline.ts', 'src/news/sources.ts']
+const SERVER_FILES = ['api/news.ts', 'api/ephemeride.ts', 'src/events/event.ts', 'src/news/parse.ts', 'src/news/headline.ts', 'src/news/sources.ts']
 
 describe('imports de la fonction serveur', () => {
   it.each(SERVER_FILES)('%s : imports relatifs en .js', (file) => {

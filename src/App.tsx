@@ -1,4 +1,4 @@
-import { Link, NavLink, Route, Routes } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation } from 'react-router'
 import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
 import { MePage } from './pages/MePage'
@@ -21,6 +21,8 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function App() {
+  // Aujourd'hui prend toute la largeur sur PC : la carte ouverte à gauche, le reste du paquet à droite.
+  const wide = useLocation().pathname === '/'
   return (
     <div className="sm:flex">
       {/* Navigation : en bas sur téléphone (à portée de pouce), sur le côté sur PC. */}
@@ -44,7 +46,7 @@ export function App() {
         </div>
       </nav>
 
-      <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-28 sm:pt-10 sm:pb-12">
+      <main className={`mx-auto w-full min-w-0 px-4 ${wide ? 'max-w-2xl pt-4 pb-24 sm:pt-8 sm:pb-8 lg:max-w-7xl lg:pr-8' : 'max-w-2xl pt-6 pb-28 sm:pt-10 sm:pb-12'}`}>
         <Routes>
           <Route index element={<HomePage />} />
           <Route path="jeux" element={<GamesPage />} />

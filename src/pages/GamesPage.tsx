@@ -7,6 +7,7 @@ import { DEFAULT_EXTRAS, EXTRA_CATALOG, type ExtraCategory } from '../games/extr
 import { markPlayed, saveResult, sortGames, unmarkPlayed } from '../games/plays'
 import { MAX_RESULT_LENGTH } from '../games/result'
 import { streaks } from '../games/stats'
+import { DailysCard } from '../home/DailysCard'
 import { useToday } from '../lib/useToday'
 import { saveExtraGames, saveGames, useExtraGames, useGames } from '../settings/settings'
 import { GamesEditor } from '../ui/GamesEditor'
@@ -87,6 +88,9 @@ function DailyGames({ page }: { page: PageState }) {
         />
       ) : (
         <>
+          <div className="mb-3">
+            <DailysCard today={today} games={list} plays={plays} />
+          </div>
           <ul className="space-y-2">
             {games.map((game) => (
               <li key={game.id}>
