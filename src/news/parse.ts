@@ -36,9 +36,10 @@ function decodeEntities(value: string): string {
 /**
  * Retire les balises HTML et réduit les espaces : on n'affiche jamais le HTML d'un flux.
  * Le texte obtenu est affiché comme du texte par React, jamais interprété comme du HTML.
+ * `inPlaceOfTags` vide garde la ponctuation collée au mot, pour une phrase reprise mot pour mot.
  */
-export function plain(html: string, max: number): string {
-  const stripped = decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim()
+export function plain(html: string, max: number, inPlaceOfTags = ' '): string {
+  const stripped = decodeEntities(html.replace(/<[^>]*>/g, inPlaceOfTags)).replace(/\s+/g, ' ').trim()
   return stripped.length > max ? `${stripped.slice(0, max - 1).trimEnd()}…` : stripped
 }
 
@@ -51,9 +52,7 @@ function intro(html: string): string {
 function keyPoints(html: string): string[] {
   const box = /L.ESSENTIEL<\/strong>\s*<\/p>\s*<ul>([\s\S]*?)<\/ul>/.exec(html.slice(0, 6_000))?.[1]
   if (!box) return []
-  // Gras, italique et liens sont retirés sans laisser d'espace : la phrase reste celle du média.
-  const inline = box.replace(/<\/?(?:strong|em|b|i|a|sub|sup)\b[^>]*>/gi, '')
-  return [...inline.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1] ?? '', 1_000))
+  return [...box.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1] ?? '', 1_000, ''))
 }
 
 function atomLink(value: unknown): string {
