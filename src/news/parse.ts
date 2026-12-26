@@ -62,18 +62,23 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
     ...rssItems.map((item) => ({
       title: text(item.title),
       link: text(item.link) || text(item.guid),
-      summary: text(item.description),
+      summary: text(item.description) || text(item['dc:description']),
+      author: text(asArray(item['dc:creator'])[0]),
+      subjects: asArray(item['dc:subject']).map(text).join(', '),
       date: text(item.pubDate) || text(item['dc:date']),
     })),
     ...atomEntries.map((entry) => ({
       title: text(entry.title),
       link: atomLink(entry.link),
       summary: text(entry.summary) || text(entry.content),
+      author: asArray(entry.author).map((a) => text(a?.name)).filter(Boolean).join(', '),
+      subjects: '',
       date: text(entry.published) || text(entry.updated),
     })),
   ]
 
   return raw.flatMap((item) => {
+    if (feed.accepts && !feed.accepts(`${plain(item.title, 300)}, ${plain(item.subjects, 300)}`)) return []
     const date = new Date(item.date)
     const parsed = headlineSchema.safeParse({
       title: plain(item.title, 300),
@@ -82,6 +87,7 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
       publishedAt: Number.isNaN(date.getTime()) ? '' : date.toISOString(),
       source: feed.source,
       lang: feed.lang,
+      author: /^la r[ée]daction$/i.test(item.author.trim()) ? undefined : plain(item.author, 120) || undefined,
     })
     return parsed.success ? [parsed.data] : []
   })

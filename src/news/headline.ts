@@ -9,6 +9,8 @@ export const headlineSchema = z.object({
   publishedAt: z.iso.datetime({ offset: true }),
   source: z.string().min(1).max(80),
   lang: z.enum(['fr', 'en']),
+  /** Auteur, quand le flux le donne : les licences Creative Commons demandent de le citer. */
+  author: z.string().max(120).optional(),
 })
 export type Headline = z.infer<typeof headlineSchema>
 

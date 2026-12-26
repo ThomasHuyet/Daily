@@ -9,7 +9,7 @@ import { share } from '../packet/share'
 import { TONES, Icon, ui } from '../ui/components'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { OtherView, SourceNote } from './SourceNote'
-import { articlesTitle, countAndDates, sourceAndDate } from './text'
+import { articlesTitle, byline, countAndDates, sourceAndDate } from './text'
 
 const section = 'rounded-[30px] bg-surface p-[22px]'
 const wide = 'min-h-14 w-full rounded-[20px] text-lg'
@@ -48,6 +48,7 @@ export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () 
           <section className={`${TONES.yellow} ${section}`}>
             <h2 className="font-medium">En bref</h2>
             <p className="mt-2.5 text-[23px] leading-[1.22] font-semibold">{`«\u00a0${lead.summary}\u00a0»`}</p>
+            {byline(lead) && <p className="mt-2.5 text-sm">{byline(lead)}</p>}
             <SourceNote source={lead.source} named full className="mt-2.5" />
           </section>
         )}
@@ -77,6 +78,7 @@ export function SubjectPage({ subject, onBack }: { subject: Subject; onBack: () 
                     {a.read && ', lu'}
                   </span>
                   <h3 className="mt-1.5 text-[19px] leading-tight font-semibold group-hover:underline">{a.title}</h3>
+                  {byline(a) && <p className="mt-1 text-[13px] text-muted">{byline(a)}</p>}
                   {a !== lead && a.summary && <p className="mt-1.5 text-[15px] leading-[1.45]">{a.summary}</p>}
                 </a>
               </li>

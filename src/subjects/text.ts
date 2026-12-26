@@ -32,6 +32,9 @@ export function presentation(source: string, named: boolean): string | null {
   return `${source} : ${note.charAt(0).toLowerCase()}${note.slice(1)}`
 }
 
+/** « Par Prénom Nom » */
+export const byline = ({ author }: Pick<Headline, 'author'>) => (author ? `Par ${author}` : null)
+
 /** « Trois articles pour comprendre » */
 export const articlesTitle = (n: number) => (n === 1 ? 'L’article pour comprendre' : `${NUMBERS[n] ?? n} articles pour comprendre`)
 
