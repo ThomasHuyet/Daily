@@ -84,6 +84,8 @@ export function selectNews(headlines: readonly StoredHeadline[], { now, topics, 
       const best = ranked.find((h) => h.topic === topic && isNew(h, min))
       if (best) chosen.push(best)
     }
+  }
+  for (const min of [1, 2]) {
     for (const h of ranked) {
       if (chosen.length >= NEWS_CARDS) break
       if (isNew(h, min)) chosen.push(h)
