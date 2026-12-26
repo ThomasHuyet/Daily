@@ -109,8 +109,8 @@ const CONVERSATION_TAGS: readonly [tag: string, topic: string][] = [
   ['reseaux-sociaux-20567', 'tech'],
 ]
 
-/** Appels aux dons de La Quadrature du Net : ce ne sont pas des news. */
-const APPEAL = /\b(soutenez|soutenir|dons?)\b/i
+/** Appels aux dons et lettres d'info (« QSPTAG ») de La Quadrature du Net : ce ne sont pas des articles. */
+const NOT_NEWS = /\b(soutenez|soutenir|dons?|QSPTAG)\b/i
 
 /**
  * Vie publique n'a qu'un flux pour tout. Chaque article va dans le premier thème dont un mot apparaît
@@ -137,7 +137,7 @@ export const FEEDS: readonly Feed[] = [
 
   { source: TAURILLON, topic: 'politique-internationale', lang: 'fr', url: 'https://www.taurillon.org/spip.php?page=backend' },
   { source: JUSTICE_INFO, topic: 'politique-internationale', lang: 'fr', url: 'https://www.justiceinfo.net/fr/feed' },
-  { source: QUADRATURE, topic: 'tech', lang: 'fr', url: 'https://www.laquadrature.net/feed/', accepts: (text) => !APPEAL.test(text) },
+  { source: QUADRATURE, topic: 'tech', lang: 'fr', url: 'https://www.laquadrature.net/feed/', accepts: (text) => !NOT_NEWS.test(text) },
   ...['france', ...VIE_PUBLIQUE_TOPICS.map(([topic]) => topic)].map(
     (topic): Feed => ({ source: VIE_PUBLIQUE, topic, lang: 'fr', url: 'https://www.vie-publique.fr/actualites-feeds.xml', accepts: (text) => topicOfPublicNews(text) === topic }),
   ),

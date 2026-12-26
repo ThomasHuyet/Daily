@@ -50,10 +50,10 @@ describe('Thème Intelligence artificielle', () => {
 })
 
 describe('La Quadrature du Net', () => {
-  it('garde les articles, sans les appels aux dons', () => {
-    const item = (title: string) => `<item><title>${title}</title><link>https://exemple.test/${encodeURIComponent(title)}</link><pubDate>Wed, 23 Dec 2026 12:00:00 +0000</pubDate><description>Intro fictive.</description></item>`
-    const xml = `<rss><channel>${item('Le chiffrement fictif')}${item('Bilan fictif – Soutenez-nous !')}</channel></rss>`
-    expect(FEEDS.filter((f) => f.source === 'La Quadrature du Net').flatMap((f) => parseFeed(xml, f).map((h) => h.title))).toEqual(['Le chiffrement fictif'])
+  it('garde les articles, sans les appels aux dons, les lettres d’info ni les identifiants à la place des auteurs', () => {
+    const item = (title: string) => `<item><title>${title}</title><link>https://exemple.test/${encodeURIComponent(title)}</link><pubDate>Wed, 23 Dec 2026 12:00:00 +0000</pubDate><description>Intro fictive.</description><dc:creator>afictive</dc:creator></item>`
+    const xml = `<rss><channel>${item('Le chiffrement fictif')}${item('QSPTAG #1')}${item('Bilan fictif – Soutenez-nous !')}</channel></rss>`
+    expect(FEEDS.filter((f) => f.source === 'La Quadrature du Net').flatMap((f) => parseFeed(xml, f).map((h) => [h.title, h.author]))).toEqual([['Le chiffrement fictif', undefined]])
   })
 })
 
