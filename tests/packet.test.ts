@@ -4,6 +4,7 @@ import { GET } from '../api/ephemeride'
 import { isMonthDay, parseEvents, pickEvents } from '../src/events/event'
 import { openDb, type DailyDB, type StoredHeadline } from '../src/games/db'
 import { buildCards, shareOf } from '../src/packet/cards'
+import { APP_URL, messageOf } from '../src/packet/share'
 import { selectNews } from '../src/packet/select'
 import { addEvents, loadPacket, preparePacket } from '../src/packet/store'
 
@@ -103,6 +104,11 @@ describe('cartes', () => {
     expect(cards.map((c) => c.kind)).toEqual(['news', 'end'])
     expect(shareOf(cards[0]!)).toEqual({ text: 'Une (Basta!)', url: 'https://exemple.test/Une' })
     expect(shareOf(cards[1]!)).toBeNull()
+  })
+
+  it('partage l’article d’abord, puis le lien de Daily', () => {
+    expect(messageOf({ text: 'Une (Basta!)', url: 'https://exemple.test/Une' })).toBe(`Une (Basta!)\nhttps://exemple.test/Une\n\nTrouvé sur Daily : ${APP_URL}`)
+    expect(messageOf({ text: '2 sur 3' })).toBe(`2 sur 3\n\nPour jouer : ${APP_URL}`)
   })
 })
 
