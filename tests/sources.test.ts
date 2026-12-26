@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseFeed } from '../src/news/parse'
-import { DEFAULT_SOURCES, FEEDS, isCovered, MEDIAS, SUBSCRIBER_ONLY, topicOfPublicNews, TOPICS, feedsOf } from '../src/news/sources'
+import { AI_TOPIC, isAboutAi, DEFAULT_SOURCES, FEEDS, isCovered, MEDIAS, SUBSCRIBER_ONLY, topicOfPublicNews, TOPICS, feedsOf } from '../src/news/sources'
 
 // Seuls les médias dont les conditions ont été vérifiées (fiche Daily du vault).
 const VERIFIED_HOSTS = ['www.franceinfo.fr', 'www.lemonde.fr', 'feeds.bbci.co.uk', 'www.theguardian.com', 'theconversation.com', 'basta.media', 'fr.globalvoices.org', 'www.vie-publique.fr', 'www.taurillon.org']
@@ -15,7 +15,7 @@ describe('sources des news', () => {
   })
 
   it('donne au moins un flux à chaque sujet, et seulement à des sujets connus', () => {
-    for (const topic of TOPICS) expect(feedsOf(topic.id).length).toBeGreaterThan(0)
+    for (const topic of TOPICS.filter((t) => t.id !== AI_TOPIC)) expect(feedsOf(topic.id).length).toBeGreaterThan(0)
     const ids = TOPICS.map((t) => t.id)
     for (const feed of FEEDS) expect(ids).toContain(feed.topic)
   })
@@ -35,6 +35,18 @@ describe('sources des news', () => {
 
   it("n'a pas de flux en double", () => {
     expect(new Set(FEEDS.map((f) => `${f.topic} ${f.url}`)).size).toBe(FEEDS.length)
+  })
+})
+
+describe('Thème Intelligence artificielle', () => {
+  it('reconnaît un titre qui parle d’IA, sans se tromper de mot', () => {
+    for (const title of ['L’IA à l’école', 'Des IA génératives au travail', 'Un modèle de langage fictif', 'Intelligence artificielle : le point', 'How AI changes maps'])
+      expect(isAboutAi(title)).toBe(true)
+    for (const title of ['Un air de Libéria', 'J’ai lu : le bilan', 'MARIA et le MAIRE', 'Une AIDE pour tous']) expect(isAboutAi(title)).toBe(false)
+  })
+  it('a besoin d’au moins un média choisi', () => {
+    expect(isCovered(AI_TOPIC, DEFAULT_SOURCES)).toBe(true)
+    expect(isCovered(AI_TOPIC, [])).toBe(false)
   })
 })
 

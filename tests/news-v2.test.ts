@@ -35,7 +35,7 @@ describe('ordre des onglets', () => {
     ])
     const ids = (await loadTopicSettings(db)).map((t) => t.id)
     expect(ids.slice(0, 2)).toEqual(['sport', 'tech'])
-    expect(ids).toHaveLength(10)
+    expect(ids).toHaveLength(11)
     expect(ids[2]).toBe('france')
   })
 })

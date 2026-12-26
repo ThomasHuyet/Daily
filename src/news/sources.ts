@@ -10,12 +10,16 @@ export interface Topic {
   name: string
 }
 
+/** Thème sans flux : il réunit les articles de tous les autres thèmes dont le titre parle d'IA. */
+export const AI_TOPIC = 'ia'
+
 export const TOPICS: readonly Topic[] = [
   { id: 'france', name: 'Actu France' },
   { id: 'monde', name: 'Monde' },
   { id: 'politique-france', name: 'Politique France' },
   { id: 'politique-internationale', name: 'Politique internationale' },
-  { id: 'tech', name: 'Tech et IA' },
+  { id: 'tech', name: 'Tech' },
+  { id: AI_TOPIC, name: 'Intelligence artificielle' },
   { id: 'sciences', name: 'Sciences et santé' },
   { id: 'sport', name: 'Sport' },
   { id: 'ecologie', name: 'Écologie' },
@@ -166,5 +170,11 @@ export const SUBSCRIBER_ONLY: ReadonlySet<string> = new Set(MEDIAS.filter((m) =>
 
 export const feedsOf = (topicId: string) => FEEDS.filter((feed) => feed.topic === topicId)
 
+const AI_WORDS =
+  /(?<![\p{L}\p{N}-])(IA|IAs|AI|LLMs?|ChatGPT|OpenAI|Anthropic|DeepSeek|Mistral AI)(?![\p{L}\p{N}])|(?<!\p{L})([Ii]ntelligences? artificielles?|[Aa]rtificial intelligence|[Cc]hatbots?|[Dd]eepfakes?|[Mm]odèles? de langage)(?!\p{L})/u
+
+/** Vrai si le titre parle d'IA. L'introduction ne compte pas : elle la cite souvent en passant. */
+export const isAboutAi = (title: string) => AI_WORDS.test(title)
+
 /** Sujets qu'au moins un des médias choisis alimente. */
-export const isCovered = (topicId: string, sources: readonly string[]) => FEEDS.some((f) => f.topic === topicId && sources.includes(f.source))
+export const isCovered = (topicId: string, sources: readonly string[]) => FEEDS.some((f) => (f.topic === topicId || topicId === AI_TOPIC) && sources.includes(f.source))

@@ -2,7 +2,8 @@ import { addDays, dayOf, type Day } from '../lib/days'
 import type { DailyDB, StoredHeadline } from '../games/db'
 import { recentHeadlines } from './edition'
 import { newsResponseSchema, type NewsResponse } from './headline'
-import { loadSources } from '../settings/settings'
+import { loadSources, loadTopicSettings } from '../settings/settings'
+import { AI_TOPIC, isAboutAi } from './sources'
 
 /** Un mois d'articles, pour l'onglet « Mois ». */
 export const KEEP_DAYS = 31
@@ -60,20 +61,25 @@ export async function markRead(db: DailyDB, link: string, topic: string | undefi
     .filter((h) => h.link === link)
     .modify((h) => {
       h.read = true
-      if (h.topic === topic) h.readDay = today
+      // Les articles du thème IA sont enregistrés dans leur thème d'origine.
+      if (h.topic === topic || topic === AI_TOPIC) h.readDay = today
     })
 }
 
 /** Nombre de sujets où au moins un article a été lu ce jour-là. */
 export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
   const read = await db.headlines.filter((h) => h.readDay === day).toArray()
-  return new Set(read.map((h) => h.topic)).size
+  return new Set(read.map((h) => (isAboutAi(h.title) ? AI_TOPIC : h.topic))).size
 }
 
-/** Titres des `days` derniers jours, des médias choisis, du plus récent au plus ancien (à appeler dans useLiveQuery). */
+/**
+ * Titres des `days` derniers jours, des médias choisis, du plus récent au plus ancien (à appeler dans useLiveQuery).
+ * Ceux qui parlent d'IA passent dans le thème IA s'il est suivi ; sinon ils restent dans leur thème d'origine.
+ */
 export async function headlinesSince(db: DailyDB, days: number, now = new Date()): Promise<StoredHeadline[]> {
   const sources = await loadSources(db)
   const since = new Date(now.getTime() - days * 86_400_000).toISOString()
   const headlines = await db.headlines.where('publishedAt').aboveOrEqual(since).reverse().sortBy('publishedAt')
-  return headlines.filter((h) => sources.includes(h.source))
+  const aiFollowed = (await loadTopicSettings(db)).some((t) => t.id === AI_TOPIC && t.followed)
+  return headlines.filter((h) => sources.includes(h.source)).map((h) => (aiFollowed && isAboutAi(h.title) ? { ...h, topic: AI_TOPIC } : h))
 }

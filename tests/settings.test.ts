@@ -43,7 +43,7 @@ describe('sujets', () => {
     const topics = await loadTopicSettings(db)
     expect(topics.find((t) => t.id === 'sport')?.followed).toBe(false)
     expect(topics.find((t) => t.id === 'tech')?.keywords).toEqual(['IA'])
-    expect(topics.find((t) => t.id === 'tech')?.name).toBe('Tech et IA')
+    expect(topics.find((t) => t.id === 'tech')?.name).toBe('Tech')
   })
 
   it('filtre par mot-clé sans tenir compte des accents ni de la casse', () => {
