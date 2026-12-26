@@ -33,8 +33,8 @@ export interface Feed {
   topic: string
   lang: 'fr' | 'en'
   url: string
-  /** Flux qui mélange les thèmes : dit si un article (titre et mots-clés du média) va dans `topic`. */
-  accepts?: (text: string) => boolean
+  /** Flux qui mélange les thèmes : dit si un article (titre et mots-clés du média, puis son adresse) va dans `topic`. */
+  accepts?: (text: string, link: string) => boolean
 }
 
 const CONVERSATION = 'The Conversation'
@@ -44,6 +44,8 @@ const VIE_PUBLIQUE = 'Vie publique'
 const TAURILLON = 'Le Taurillon'
 const JUSTICE_INFO = 'JusticeInfo'
 const QUADRATURE = 'La Quadrature du Net'
+const SCIDEV = 'SciDev.Net'
+const SERVICE_PUBLIC = 'Service Public'
 
 export interface Media {
   /** Nom affiché, et `source` de ses articles. */
@@ -76,17 +78,21 @@ export const MEDIAS: readonly Media[] = [
   { name: TAURILLON, family: 'independant', note: 'Magazine des Jeunes Européens, pour une Europe fédérale', engaged: true, use: 'commercial' },
   { name: JUSTICE_INFO, family: 'independant', note: 'Procès et réparations après les crimes de guerre', use: 'gratuit' },
   { name: QUADRATURE, family: 'independant', note: 'Média engagé : association de défense des libertés en ligne', engaged: true, use: 'commercial' },
+  { name: SCIDEV, family: 'independant', note: 'Sciences, santé et climat en Afrique', use: 'commercial' },
+  { name: SERVICE_PUBLIC, family: 'public', note: 'Droits et démarches, par les services de l’État (DILA)', use: 'commercial' },
   { name: VIE_PUBLIQUE, family: 'public', note: 'Le site d’information de l’État', use: 'commercial' },
 ]
 
 export const mediaOf = (source: string) => MEDIAS.find((m) => m.name === source)
 
 /** Médias activés sur un nouvel appareil : tous acceptent d'être repris dans une app gratuite. */
-export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES, TAURILLON, JUSTICE_INFO, QUADRATURE, VIE_PUBLIQUE]
+export const DEFAULT_SOURCES: readonly string[] = [CONVERSATION, BASTA, GLOBAL_VOICES, TAURILLON, JUSTICE_INFO, QUADRATURE, SCIDEV, SERVICE_PUBLIC, VIE_PUBLIQUE]
 /** Médias ouverts ajoutés le 26/12/2026 : activés aussi sur les appareils qui avaient déjà choisi leurs sources. */
 export const ADDED_SOURCES: readonly string[] = [TAURILLON, VIE_PUBLIQUE]
 /** Même chose pour les médias ajoutés après le retrait de ceux à usage personnel. */
 export const LATER_SOURCES: readonly string[] = [JUSTICE_INFO, QUADRATURE]
+/** Et pour ceux choisis par Thomas le 26/12/2026 au soir. */
+export const LATEST_SOURCES: readonly string[] = [SCIDEV, SERVICE_PUBLIC]
 
 /** Sections de The Conversation reprises (pas tout le site), avec leur sujet dans Daily. */
 const CONVERSATION_SECTIONS: readonly [section: string, topic: string][] = [
@@ -131,6 +137,9 @@ export function topicOfPublicNews(text: string): string {
   return VIE_PUBLIQUE_TOPICS.find(([, words]) => words.test(folded))?.[0] ?? 'france'
 }
 
+/** Service Public n'a ni mots-clés ni rubriques : ses articles pour les entreprises, à part sur le site, vont en économie. */
+const topicOfServicePublic = (text: string, link: string) => (link.startsWith('https://entreprendre.') ? 'economie' : topicOfPublicNews(text))
+
 export const FEEDS: readonly Feed[] = [
   ...CONVERSATION_SECTIONS.map(([section, topic]): Feed => ({ source: CONVERSATION, topic, lang: 'fr', url: `https://theconversation.com/fr/${section}/articles.atom` })),
   ...CONVERSATION_TAGS.map(([tag, topic]): Feed => ({ source: CONVERSATION, topic, lang: 'fr', url: `https://theconversation.com/fr/topics/${tag}/articles.atom` })),
@@ -142,6 +151,24 @@ export const FEEDS: readonly Feed[] = [
   { source: QUADRATURE, topic: 'tech', lang: 'fr', url: 'https://www.laquadrature.net/feed/', accepts: (text) => !NOT_NEWS.test(text) },
   ...['france', ...VIE_PUBLIQUE_TOPICS.map(([topic]) => topic)].map(
     (topic): Feed => ({ source: VIE_PUBLIQUE, topic, lang: 'fr', url: 'https://www.vie-publique.fr/actualites-feeds.xml', accepts: (text) => topicOfPublicNews(text) === topic }),
+  ),
+  ...['france', ...VIE_PUBLIQUE_TOPICS.map(([topic]) => topic)].map(
+    (topic): Feed => ({
+      source: SERVICE_PUBLIC,
+      topic,
+      lang: 'fr',
+      url: 'https://www.service-public.gouv.fr/abonnements/rss/actu-actualites-particuliers.rss',
+      accepts: (text, link) => topicOfServicePublic(text, link) === topic,
+    }),
+  ),
+  ...['sciences', 'ecologie'].map(
+    (topic): Feed => ({
+      source: SCIDEV,
+      topic,
+      lang: 'fr',
+      url: 'https://www.scidev.net/afrique-sub-saharienne/afrique-sub-saharienne_rss.xml',
+      accepts: (text) => (topicOfPublicNews(text) === 'ecologie') === (topic === 'ecologie'),
+    }),
   ),
 ]
 
