@@ -6,6 +6,7 @@ import { NewsPage } from './pages/NewsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { Icon } from './ui/components'
+import { DismissProvider } from './ui/DismissProvider'
 
 /** Les quatre pages (spec V3), dans l'ordre de la barre de navigation. */
 export const tabs = [
@@ -47,14 +48,16 @@ export function App() {
       </nav>
 
       <main className={`mx-auto w-full min-w-0 px-4 ${wide ? 'max-w-2xl pt-4 pb-24 sm:pt-8 sm:pb-8 lg:max-w-7xl lg:pr-8' : 'max-w-2xl pt-6 pb-28 sm:pt-10 sm:pb-12'}`}>
-        <Routes>
-          <Route index element={<HomePage />} />
-          <Route path="jeux" element={<GamesPage />} />
-          <Route path="news" element={<NewsPage />} />
-          <Route path="moi" element={<MePage />} />
-          <Route path="reglages" element={<SettingsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <DismissProvider>
+          <Routes>
+            <Route index element={<HomePage />} />
+            <Route path="jeux" element={<GamesPage />} />
+            <Route path="news" element={<NewsPage />} />
+            <Route path="moi" element={<MePage />} />
+            <Route path="reglages" element={<SettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </DismissProvider>
       </main>
     </div>
   )

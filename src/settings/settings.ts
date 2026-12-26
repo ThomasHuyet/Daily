@@ -106,7 +106,7 @@ export async function saveInterests(db: DailyDB, interests: string[]): Promise<v
 }
 
 /** Un titre mis en favori : gardé jusqu'à ce qu'on le retire, au lieu des 31 jours des autres titres. */
-export const favoriteSchema = headlineSchema.omit({ summary: true }).extend({ savedAt: z.iso.datetime({ offset: true }) })
+export const favoriteSchema = headlineSchema.omit({ summary: true }).extend({ savedAt: z.iso.datetime({ offset: true }), topic: z.string().max(40).optional() })
 export type Favorite = z.infer<typeof favoriteSchema>
 export const favoritesSchema = z.array(favoriteSchema).max(1000)
 
@@ -116,11 +116,11 @@ export async function loadFavorites(db: DailyDB): Promise<Favorite[]> {
 }
 
 /** Ajoute le titre aux favoris (en tête), ou l'en retire s'il y est déjà. Un article = son lien. */
-export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summary'>, now = new Date()): Promise<void> {
+export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summary'> & { topic?: string }, now = new Date()): Promise<void> {
   const favorites = await loadFavorites(db)
   const next = favorites.some((f) => f.link === headline.link)
     ? favorites.filter((f) => f.link !== headline.link)
-    : [{ title: headline.title, link: headline.link, publishedAt: headline.publishedAt, source: headline.source, lang: headline.lang, savedAt: now.toISOString() }, ...favorites]
+    : [{ title: headline.title, link: headline.link, publishedAt: headline.publishedAt, source: headline.source, lang: headline.lang, topic: headline.topic, savedAt: now.toISOString() }, ...favorites]
   await db.settings.put({ key: 'favorites', value: favoritesSchema.parse(next) })
 }
 

@@ -1,5 +1,6 @@
 import { addDays, dayOf, type Day } from '../lib/days'
 import type { DailyDB, StoredHeadline } from '../games/db'
+import { hiddenBy, loadDismissed } from './dismissed'
 import { recentHeadlines } from './edition'
 import { newsResponseSchema, type NewsResponse } from './headline'
 import { loadSources, loadTopicSettings } from '../settings/settings'
@@ -73,7 +74,7 @@ export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
 }
 
 /**
- * Titres des `days` derniers jours, des médias choisis, du plus récent au plus ancien (à appeler dans useLiveQuery).
+ * Titres des `days` derniers jours, des médias choisis et sans les cartes écartées, du plus récent au plus ancien (à appeler dans useLiveQuery).
  * Ceux qui parlent d'IA passent dans le thème IA s'il est suivi ; sinon ils restent dans leur thème d'origine.
  */
 export async function headlinesSince(db: DailyDB, days: number, now = new Date()): Promise<StoredHeadline[]> {
@@ -81,5 +82,6 @@ export async function headlinesSince(db: DailyDB, days: number, now = new Date()
   const since = new Date(now.getTime() - days * 86_400_000).toISOString()
   const headlines = await db.headlines.where('publishedAt').aboveOrEqual(since).reverse().sortBy('publishedAt')
   const aiFollowed = (await loadTopicSettings(db)).some((t) => t.id === AI_TOPIC && t.followed)
-  return headlines.filter((h) => sources.includes(h.source)).map((h) => (aiFollowed && isAboutAi(h.title) ? { ...h, topic: AI_TOPIC } : h))
+  const hidden = hiddenBy(await loadDismissed(db), now)
+  return headlines.filter((h) => sources.includes(h.source) && !hidden(h)).map((h) => (aiFollowed && isAboutAi(h.title) ? { ...h, topic: AI_TOPIC } : h))
 }

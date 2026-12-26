@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { syncDayList } from '../games/dayLists'
 import type { DailyDB } from '../games/db'
 import { dayOf, type Day } from '../lib/days'
+import { dismissedSchema } from '../news/dismissed'
 import { EARLIER_SOURCES } from '../news/sources'
 import { favoritesSchema, gamesSchema, interestsSchema, loadGames, loadSources, sourcesSchema, todayCardSchema, topicSettingsSchema } from './settings'
 
@@ -20,7 +21,7 @@ const dayListSchema = z.object({
 })
 
 /**
- * Fichier de sauvegarde : jeux joués, liste de jeux de chaque jour, réglages, intérêts et favoris. Les autres news
+ * Fichier de sauvegarde : jeux joués, liste de jeux de chaque jour, réglages, intérêts, favoris et cartes écartées. Les autres news
  * ne sont pas sauvegardées (elles se rechargent). Les champs ajoutés depuis
  * la V1 sont facultatifs : une ancienne sauvegarde reste lisible.
  */
@@ -38,14 +39,15 @@ export const backupSchema = z.object({
   interests: interestsSchema.optional(),
   favorites: favoritesSchema.optional(),
   today: todayCardSchema.optional(),
+  dismissed: dismissedSchema.optional(),
 })
 export type Backup = z.infer<typeof backupSchema>
 
 export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backup> {
-  const [plays, days, games, freeGames, multiGames, topics, interests, favorites, today] = await Promise.all([
+  const [plays, days, games, freeGames, multiGames, topics, interests, favorites, today, dismissed] = await Promise.all([
     db.plays.toArray(),
     db.days.toArray(),
-    ...['games', 'freeGames', 'multiGames', 'topics', 'interests', 'favorites', 'today'].map((key) => db.settings.get(key)),
+    ...['games', 'freeGames', 'multiGames', 'topics', 'interests', 'favorites', 'today', 'dismissed'].map((key) => db.settings.get(key)),
   ])
   return backupSchema.parse({
     app: 'daily',
@@ -61,6 +63,7 @@ export async function exportBackup(db: DailyDB, now = new Date()): Promise<Backu
     interests: interests?.value,
     favorites: favorites?.value,
     today: today?.value,
+    dismissed: dismissed?.value,
   })
 }
 
@@ -96,6 +99,7 @@ export async function importBackup(db: DailyDB, backup: Backup, today: Day = day
     await db.editions.clear()
     if (backup.interests) await db.settings.put({ key: 'interests', value: backup.interests })
     if (backup.favorites) await db.settings.put({ key: 'favorites', value: backup.favorites })
+    if (backup.dismissed) await db.settings.put({ key: 'dismissed', value: backup.dismissed })
     if (backup.today) await db.settings.put({ key: 'today', value: backup.today })
     if (!backup.days) await syncDayList(db, today, (await loadGames(db)).map((g) => g.id))
   })

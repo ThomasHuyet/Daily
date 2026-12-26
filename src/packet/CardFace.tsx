@@ -7,6 +7,7 @@ import { isOneSided, otherView } from '../news/subjects'
 import { useReference } from '../news/useSubjects'
 import { OtherView, SourceNote } from '../subjects/SourceNote'
 import { byline, othersTitle, sourceAndDate } from '../subjects/text'
+import { DismissButton } from '../ui/DismissButton'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { Icon, ui } from '../ui/components'
 import { coverageOf, shareOf, summaryOf, titleSize, type PacketCard } from './cards'
@@ -30,7 +31,15 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
       if (flipped) return <NewsBack card={card} onFlip={onFlip} />
       const other = otherView(card.subject)
       return (
-        <Face label={card.label} actions={<FlipAndShare card={card} onFlip={onFlip} />}>
+        <Face
+          label={card.label}
+          corner={
+            <span className="-my-2 -mr-2">
+              <DismissButton subject={card.subject} />
+            </span>
+          }
+          actions={<FlipAndShare card={card} onFlip={onFlip} />}
+        >
           <Title text={h.title} />
           {h.summary && <p className={`mt-5 text-2xl leading-[1.3] ${other ? 'line-clamp-3' : 'line-clamp-4'}`}>{h.summary}</p>}
           <p className="mt-3">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
@@ -184,6 +193,7 @@ function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFli
       label={sourceAndDate(headline)}
       corner={
         <span className="-my-2 -mr-2 flex">
+          <DismissButton subject={subject} />
           <FavoriteButton headline={headline} />
           <button type="button" onClick={onFlip} aria-label="Revenir au recto" title="Revenir au recto" className="flex size-11 items-center justify-center rounded-xl">
             <Icon name="flip" size={24} />
