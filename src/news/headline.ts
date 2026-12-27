@@ -35,6 +35,6 @@ export type FeedResponse = z.infer<typeof feedResponseSchema>
 
 /** Raisons d'un échec, que l'app traduit en phrase. */
 export const feedErrorSchema = z.object({
-  error: z.enum(['adresse', 'introuvable', 'refus', 'trop-lourd', 'page', 'trop-d-appels']),
+  error: z.enum(['adresse', 'introuvable', 'refus', 'trop-lourd', 'page', 'trop-d-appels', 'code']),
 })
 export type FeedError = z.infer<typeof feedErrorSchema>['error']

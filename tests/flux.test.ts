@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { gzipSync } from 'node:zlib'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { feedResponseSchema } from '../src/news/headline'
 
 // Faux annuaire : chaque nom de site mène à l'adresse choisie par le test.
@@ -129,13 +129,17 @@ describe('limite d’appels', () => {
 
 describe('fonction serveur des flux ajoutés', () => {
   const read = vi.fn<(url: string) => Promise<string>>()
-  afterEach(() => read.mockReset())
+  beforeEach(() => vi.stubEnv('CODE_INVITATION', 'code-fictif'))
+  afterEach(() => {
+    read.mockReset()
+    vi.unstubAllEnvs()
+  })
 
   async function call(body: unknown, headers: Record<string, string> = {}) {
     vi.resetModules()
     vi.doMock('../src/news/public-fetch', async (original) => ({ ...(await original<object>()), readPublic: read }))
     const { POST } = await import('../api/flux')
-    const send = () => POST(new Request('https://daily.example/api/flux', { method: 'POST', body: JSON.stringify(body), headers }))
+    const send = () => POST(new Request('https://daily.example/api/flux', { method: 'POST', body: JSON.stringify({ code: 'code-fictif', ...(body as object) }), headers }))
     return { response: await send(), send }
   }
 
@@ -167,6 +171,23 @@ describe('fonction serveur des flux ajoutés', () => {
     expect((await call({ url: 'https://media.example/rss' }, { 'sec-fetch-site': 'cross-site' })).response.status).toBe(400)
     expect((await call({})).response.status).toBe(400)
     expect(read).not.toHaveBeenCalled()
+  })
+
+  it('refuse sans le bon code, et ne lit rien', async () => {
+    const { response } = await call({ url: 'https://media.example/rss', code: 'autre' })
+    expect([response.status, await response.json()]).toEqual([403, { error: 'code' }])
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it.each([undefined, '', '  '])('reste fermée si les réglages n’ont pas de code (%j)', async (value) => {
+    vi.stubEnv('CODE_INVITATION', value)
+    expect((await call({ url: 'https://media.example/rss', code: value ?? '' })).response.status).toBe(403)
+  })
+
+  it('arrête quelqu’un qui essaie de deviner le code', async () => {
+    const { send } = await call({ url: 'https://media.example/rss', code: 'autre' })
+    for (let i = 0; i < 9; i++) expect((await send()).status).toBe(403)
+    expect((await send()).status).toBe(429)
   })
 
   it('bloque un visiteur après 60 lectures', async () => {
