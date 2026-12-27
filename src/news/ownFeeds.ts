@@ -24,11 +24,28 @@ export const ownFeedsSchema = z.array(ownFeedSchema).max(MAX_FEEDS)
 export type OwnFeed = z.infer<typeof ownFeedSchema>
 
 const KEY = 'feeds'
+const CODE_KEY = 'feedsCode'
 
 export async function loadFeeds(db: DailyDB): Promise<OwnFeed[]> {
   const parsed = ownFeedsSchema.safeParse((await db.settings.get(KEY))?.value)
   return parsed.success ? parsed.data : []
 }
+
+/** Code d'invitation donné par Thomas, gardé sur l'appareil. Il n'est pas dans la sauvegarde : ce fichier peut circuler. */
+export async function loadCode(db: DailyDB): Promise<string> {
+  const value = (await db.settings.get(CODE_KEY))?.value
+  return typeof value === 'string' ? value : ''
+}
+
+/** Enregistre le code et fait relire les thèmes des flux ajoutés, qu'un ancien code pouvait bloquer. */
+export async function saveCode(db: DailyDB, code: string): Promise<void> {
+  await db.transaction('rw', db.settings, db.editions, async () => {
+    await db.settings.put({ key: CODE_KEY, value: code.trim() })
+    await db.editions.bulkDelete((await loadFeeds(db)).map((f) => f.topic))
+  })
+}
+
+export const forgetCode = (db: DailyDB): Promise<void> => db.settings.delete(CODE_KEY)
 
 /** Phrase pour chaque échec, avec ce que l'utilisateur peut faire. */
 export const FEED_ERRORS: Record<FeedError | 'reseau', string> = {
@@ -38,26 +55,34 @@ export const FEED_ERRORS: Record<FeedError | 'reseau', string> = {
   'trop-lourd': 'Ce fichier est trop lourd pour être un flux d’actualités.',
   page: 'C’est une page web, pas un flux. Cherche « RSS » en bas du site du média, et copie l’adresse de ce lien.',
   'trop-d-appels': 'Trop d’essais à la suite. Réessaie dans dix minutes.',
+  code: 'Ce code d’invitation n’est pas le bon. Vérifie-le auprès de la personne qui t’a envoyé Daily.',
   reseau: 'Impossible de joindre le serveur. Vérifie ta connexion, puis réessaie.',
 }
 
-export class FeedReadError extends Error {}
+export class FeedReadError extends Error {
+  /** Vrai si le serveur a refusé le code d'invitation. */
+  readonly badCode: boolean
+  constructor(failure: keyof typeof FEED_ERRORS) {
+    super(FEED_ERRORS[failure])
+    this.badCode = failure === 'code'
+  }
+}
 
-export type FeedFetcher = (url: string) => Promise<FeedResponse>
+export type FeedFetcher = (url: string, code: string) => Promise<FeedResponse>
 
 /** Lit un flux par notre serveur. L'erreur levée porte la phrase à afficher. */
-export const fetchFeed: FeedFetcher = async (url) => {
+export const fetchFeed: FeedFetcher = async (url, code) => {
   let response: Response
   try {
-    response = await fetch('/api/flux', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) })
+    response = await fetch('/api/flux', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, code }) })
   } catch {
-    throw new FeedReadError(FEED_ERRORS.reseau)
+    throw new FeedReadError('reseau')
   }
   const body: unknown = await response.json().catch(() => undefined)
   const read = feedResponseSchema.safeParse(body)
   if (response.ok && read.success) return read.data
   const failure = feedErrorSchema.safeParse(body)
-  throw new FeedReadError(FEED_ERRORS[failure.success ? failure.data.error : 'reseau'])
+  throw new FeedReadError(failure.success ? failure.data.error : 'reseau')
 }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -129,5 +154,6 @@ export async function setSourceOn(db: DailyDB, name: string, on: boolean): Promi
   if (sources.includes(name) !== on) await saveSources(db, on ? [...sources, name] : sources.filter((s) => s !== name))
 }
 
+export const useCode = () => useLiveQuery(() => loadCode(appDb), [])
 export const useFeeds = () => useLiveQuery(() => loadFeeds(appDb), [])
 export const useReading = () => useLiveQuery(() => loadReading(appDb), [])

@@ -90,11 +90,14 @@ export function readBackup(text: string): { ok: true; backup: Backup } | { ok: f
  */
 export async function importBackup(db: DailyDB, backup: Backup, today: Day = dayOf()): Promise<void> {
   await db.transaction('rw', db.plays, db.days, db.settings, db.editions, async () => {
+    // Le code d'invitation appartient à l'appareil, pas à la sauvegarde.
+    const code = await db.settings.get('feedsCode')
     await db.plays.clear()
     await db.plays.bulkAdd(backup.plays)
     await db.days.clear()
     if (backup.days) await db.days.bulkPut(backup.days)
     await db.settings.clear()
+    if (code) await db.settings.put(code)
     if (backup.games) await db.settings.put({ key: 'games', value: backup.games })
     if (backup.freeGames) await db.settings.put({ key: 'freeGames', value: backup.freeGames })
     if (backup.multiGames) await db.settings.put({ key: 'multiGames', value: backup.multiGames })

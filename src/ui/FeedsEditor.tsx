@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { db } from '../games/db'
-import { addFeed, fetchFeed, FeedReadError, MAX_FEEDS, pauseFeed, removeFeed, useFeeds, type OwnFeed } from '../news/ownFeeds'
+import { addFeed, fetchFeed, FeedReadError, MAX_FEEDS, pauseFeed, removeFeed, saveCode, useCode, useFeeds, type OwnFeed } from '../news/ownFeeds'
 import { KEEP_DAYS } from '../news/store'
 import { TOPICS } from '../news/sources'
 import { Card, Icon, ui } from './components'
@@ -17,7 +17,8 @@ interface Found {
 /** « Mes flux », sous les médias : ajouter l'adresse d'un flux, le mettre en pause ou le retirer. */
 export function FeedsEditor() {
   const feeds = useFeeds()
-  if (!feeds) return null
+  const code = useCode()
+  if (!feeds || code === undefined) return null
   return (
     <Card>
       <h2 className="text-2xl font-extrabold">Mes flux</h2>
@@ -29,8 +30,35 @@ export function FeedsEditor() {
           ))}
         </ul>
       )}
-      {feeds.length < MAX_FEEDS ? <AddFeed /> : <p className="mt-4 font-semibold">Tu as atteint {MAX_FEEDS} flux. Retires-en un pour en ajouter un autre.</p>}
+      {feeds.length > 0 && code === '' ? (
+        <RenewCode />
+      ) : feeds.length < MAX_FEEDS ? (
+        <AddFeed savedCode={code} />
+      ) : ( <p className="mt-4 font-semibold">Tu as atteint {MAX_FEEDS} flux. Retires-en un pour en ajouter un autre.</p>
+      )}
     </Card>
+  )
+}
+
+/** Code changé par Thomas, ou absent après l'import d'une sauvegarde : le saisir suffit, les flux restent. */
+function RenewCode() {
+  const [code, setCode] = useState('')
+  return (
+    <form
+      className="mt-3 rounded-2xl bg-surface-2 p-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saveCode(db, code)
+      }}
+    >
+      <p className="font-semibold">Tes flux attendent le code d’invitation. S’il a changé, saisis le nouveau.</p>
+      <div className="mt-2 flex gap-2">
+        <input aria-label="Nouveau code d’invitation" autoCapitalize="none" autoComplete="off" spellCheck={false} className={ui.input} value={code} onChange={(e) => setCode(e.target.value)} maxLength={200} required />
+        <button type="submit" className={ui.primary}>
+          Valider
+        </button>
+      </div>
+    </form>
   )
 }
 
@@ -72,7 +100,11 @@ function FeedRow({ feed }: { feed: OwnFeed }) {
   )
 }
 
-function AddFeed() {
+function AddFeed({ savedCode }: { savedCode: string }) {
+  const [code, setCode] = useState('')
+  /** Le code n'est demandé que s'il manque, ou s'il vient d'être refusé. */
+  const [refused, setRefused] = useState(false)
+  const askCode = refused || savedCode === ''
   const [url, setUrl] = useState('')
   const [found, setFound] = useState<Found>()
   const [topic, setTopic] = useState('')
@@ -87,12 +119,15 @@ function AddFeed() {
     setError(undefined)
     setAdded(undefined)
     try {
-      const { name, headlines } = await fetchFeed(address)
+      const { name, headlines } = await fetchFeed(address, askCode ? code.trim() : savedCode)
+      if (askCode) await saveCode(db, code)
+      setRefused(false)
       const latest = headlines.toSorted((a, b) => b.publishedAt.localeCompare(a.publishedAt))
       if (!latest[0]) setError('Ce flux n’a aucun article daté : Daily n’aurait rien à te montrer.')
       else setFound({ url: address, name, titles: latest.slice(0, 3).map((h) => h.title), quiet: Date.now() - Date.parse(latest[0].publishedAt) > KEEP_DAYS * 86_400_000 })
     } catch (e) {
       setError(e instanceof FeedReadError ? e.message : 'La lecture a échoué. Réessaie.')
+      if (e instanceof FeedReadError && e.badCode) setRefused(true)
     }
     setReading(false)
   }
@@ -177,6 +212,13 @@ function AddFeed() {
           required
         />
       </label>
+      {askCode && (
+        <label className="mt-3 block text-sm font-semibold">
+          Code d’invitation
+          <input autoCapitalize="none" autoComplete="off" spellCheck={false} className={`${ui.input} mt-1`} value={code} onChange={(e) => setCode(e.target.value)} maxLength={200} required />
+          <span className="mt-1 block font-normal text-muted">Donné avec Daily, à saisir une seule fois. Pendant le test, l’ajout de flux est réservé aux invités.</span>
+        </label>
+      )}
       <button type="submit" className={`${ui.primary} mt-2 w-full`} disabled={reading}>
         {reading ? 'Lecture…' : 'Lire ce flux'}
       </button>

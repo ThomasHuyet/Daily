@@ -3,7 +3,7 @@ import type { DailyDB, StoredHeadline } from '../games/db'
 import { hiddenBy, loadDismissed } from './dismissed'
 import { recentHeadlines } from './edition'
 import { newsResponseSchema, type Headline, type NewsResponse } from './headline'
-import { fetchFeed, loadFeeds, loadReading, type FeedFetcher } from './ownFeeds'
+import { FeedReadError, fetchFeed, forgetCode, loadCode, loadFeeds, loadReading, type FeedFetcher } from './ownFeeds'
 import { loadSources, loadTopicSettings } from '../settings/settings'
 import { AI_TOPIC, isAboutAi, isCovered } from './sources'
 
@@ -33,13 +33,16 @@ export async function needsRefresh(db: DailyDB, topic: string, today: Day): Prom
 export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date(), feedFetcher: FeedFetcher = fetchFeed): Promise<void> {
   const sources = await loadSources(db)
   const own = (await loadFeeds(db)).filter((f) => f.topic === topic && !f.paused)
+  const code = own.length > 0 ? await loadCode(db) : ''
   const [response, ownResults] = await Promise.all([
     // Un thème peut n'être alimenté que par des flux ajoutés.
     own.length > 0 && !isCovered(topic, sources) ? { headlines: [], failed: [] } : fetcher(topic),
-    Promise.allSettled(own.map((f) => feedFetcher(f.url))),
+    Promise.allSettled(own.map((f) => feedFetcher(f.url, code))),
   ])
   const ownHeadlines = ownResults.flatMap((r, i): Headline[] => (r.status === 'fulfilled' ? r.value.headlines.map((h) => ({ ...h, source: own[i]?.name ?? h.source, own: true })) : []))
   const failed = [...response.failed.filter((name) => sources.includes(name)), ...own.filter((_, i) => ownResults[i]?.status === 'rejected').map((f) => f.name)]
+  // Code changé depuis : on l'oublie, et « Mes flux » le redemande.
+  if (ownResults.some((r) => r.status === 'rejected' && r.reason instanceof FeedReadError && r.reason.badCode)) await forgetCode(db)
   const today = dayOf(now)
   const headlines = recentHeadlines(
     [...response.headlines.filter((h) => sources.includes(h.source)), ...ownHeadlines],

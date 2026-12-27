@@ -3,7 +3,7 @@ import { liveQuery } from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { openDb, type DailyDB } from '../src/games/db'
 import type { FeedResponse, Headline } from '../src/news/headline'
-import { addFeed, fetchFeed, loadFeeds, loadReading, MAX_FEEDS, pauseFeed, removeFeed } from '../src/news/ownFeeds'
+import { addFeed, fetchFeed, loadCode, loadFeeds, loadReading, MAX_FEEDS, pauseFeed, removeFeed, saveCode } from '../src/news/ownFeeds'
 import { headlinesSince, refreshTopic, WEEK } from '../src/news/store'
 import { loadEdition } from '../src/news/useEdition'
 import { dismiss, explain, restore } from '../src/packet/dismiss'
@@ -55,9 +55,9 @@ describe('ajouter un flux', () => {
 
   it('explique un échec', async () => {
     vi.stubGlobal('fetch', async () => Response.json({ error: 'page' }, { status: 422 }))
-    await expect(fetchFeed('https://club.example/')).rejects.toThrow('une page web, pas un flux')
+    await expect(fetchFeed('https://club.example/', '')).rejects.toThrow('une page web, pas un flux')
     vi.stubGlobal('fetch', () => Promise.reject(new Error('hors ligne')))
-    await expect(fetchFeed('https://club.example/')).rejects.toThrow('Vérifie ta connexion')
+    await expect(fetchFeed('https://club.example/', '')).rejects.toThrow('Vérifie ta connexion')
   })
 })
 
@@ -134,6 +134,36 @@ describe('articles d’un flux ajouté', () => {
     expect((await loadFeeds(db))[0]?.paused).toBe(true)
     await restore(db, item.link)
     expect((await loadFeeds(db))[0]?.paused).toBe(false)
+  })
+})
+
+describe('code d’invitation', () => {
+  it('accompagne chaque lecture, et un nouveau code fait relire les flux', async () => {
+    await addFeed(db, feed)
+    await saveCode(db, ' code-fictif ')
+    const reader = vi.fn(read)
+    await refreshTopic(db, 'sport', nothing, now, reader)
+    expect(reader).toHaveBeenCalledWith(feed.url, 'code-fictif')
+    expect(await db.editions.get('sport')).toBeDefined()
+    await saveCode(db, 'autre')
+    expect(await db.editions.get('sport')).toBeUndefined()
+  })
+
+  it('refusé par le serveur, il est oublié pour être redemandé', async () => {
+    await addFeed(db, feed)
+    await saveCode(db, 'ancien')
+    vi.stubGlobal('fetch', async () => Response.json({ error: 'code' }, { status: 403 }))
+    await refreshTopic(db, 'sport', nothing, now)
+    expect(await loadCode(db)).toBe('')
+    expect(await loadFeeds(db)).toHaveLength(1)
+  })
+
+  it('n’est jamais dans la sauvegarde, et reste après un import', async () => {
+    await saveCode(db, 'code-fictif')
+    const backup = await exportBackup(db, now)
+    expect(JSON.stringify(backup)).not.toContain('code-fictif')
+    await importBackup(db, backup, today)
+    expect(await loadCode(db)).toBe('code-fictif')
   })
 })
 
