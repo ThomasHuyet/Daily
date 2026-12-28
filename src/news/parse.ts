@@ -33,6 +33,9 @@ function decodeEntities(value: string): string {
   })
 }
 
+/** Coupe un texte trop long, avec « … » pour le montrer. */
+export const shorten = (value: string, max: number) => (value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value)
+
 /**
  * Retire les balises HTML et réduit les espaces : on n'affiche jamais le HTML d'un flux.
  * Le texte obtenu est affiché comme du texte par React, jamais interprété comme du HTML.
@@ -41,7 +44,7 @@ function decodeEntities(value: string): string {
  */
 export function plain(html: string, max: number, inPlaceOfTags = ' '): string {
   const stripped = decodeEntities(html.replace(/<[^>]*>/g, inPlaceOfTags)).replace(/\s+/g, ' ').replace(/\b1 (er|re)\b/g, '1$1').trim()
-  return stripped.length > max ? `${stripped.slice(0, max - 1).trimEnd()}…` : stripped
+  return shorten(stripped, max)
 }
 
 /** Introduction seule : certains flux (Basta!, Global Voices) ajoutent après elle des liens ou des mots-clés. */
@@ -113,4 +116,20 @@ export function parseFeed(xml: string, feed: Feed): Headline[] {
     })
     return parsed.success ? [parsed.data] : []
   })
+}
+
+/** Nom et langue d'un flux, lus dans le flux lui-même. Rien si le texte n'est pas un flux RSS 2.0 ou Atom. */
+export function describeFeed(xml: string): { name: string; lang: Feed['lang'] } | undefined {
+  // Un flux n'a pas besoin de définir ses propres entités ; un flux piégé s'en sert pour gonfler.
+  if (/<!ENTITY/i.test(xml)) return undefined
+  let doc: Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+  try {
+    doc = parser.parse(xml)
+  } catch {
+    return undefined
+  }
+  const feed = doc.rss?.channel ?? doc.feed
+  if (!feed || typeof feed !== 'object') return undefined
+  const lang = text(feed.language) || text(feed['xml:lang'])
+  return { name: plain(text(feed.title), 80), lang: /^en\b/i.test(lang) ? 'en' : 'fr' }
 }
