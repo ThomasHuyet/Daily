@@ -34,7 +34,8 @@ export function FeedsEditor() {
         <RenewCode />
       ) : feeds.length < MAX_FEEDS ? (
         <AddFeed savedCode={code} />
-      ) : ( <p className="mt-4 font-semibold">Tu as atteint {MAX_FEEDS} flux. Retires-en un pour en ajouter un autre.</p>
+      ) : (
+        <p className="mt-4 font-semibold">Tu as atteint {MAX_FEEDS} flux. Retires-en un pour en ajouter un autre.</p>
       )}
     </Card>
   )
