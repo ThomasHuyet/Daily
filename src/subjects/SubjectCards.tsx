@@ -1,7 +1,8 @@
 import { Fragment, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { useMarkSeen } from '../news/seen'
 import { TOPICS } from '../news/sources'
-import { isOneSided, mediasOf, type Subject } from '../news/subjects'
+import { isOneSided, isSeen, mediasOf, type Subject } from '../news/subjects'
 import { NEWS_TONES } from '../packet/cards'
 import { TONES, ui } from '../ui/components'
 import { DismissButton } from '../ui/DismissButton'
@@ -17,10 +18,12 @@ export const wholeCard = 'after:absolute after:inset-0 after:rounded-[28px] focu
 export const cardTitle = 'text-[26px] leading-[1.04] font-extrabold tracking-tight text-pretty [overflow-wrap:anywhere]'
 
 /** Carte d'un sujet : titre, introduction, qui en parle, et l'autre point de vue s'il existe. */
-function SubjectCard({ subject, index, to, topic = true }: { subject: Subject; index: number; to: string; topic?: boolean }) {
+function SubjectCard({ subject, index, to, topic = true, seen = false }: { subject: Subject; index: number; to: string; topic?: boolean; seen?: boolean }) {
   const { lead } = subject
+  const card = useMarkSeen<HTMLElement>(lead.link)
   return (
-    <article className={`${toneOf(index)} ${cardBox}`}>
+    <article ref={card} className={`${toneOf(index)} ${cardBox}`}>
+      {seen && <span className="w-fit rounded-full border border-current px-2.5 py-0.5 text-sm font-semibold">Déjà vue</span>}
       {topic && <span className="text-[15px] font-medium">{topicName(lead.topic)}</span>}
       <h3 className={cardTitle}>
         <Link to={to} className={wholeCard}>
@@ -108,16 +111,18 @@ interface SubjectRowProps {
   topic?: boolean
   /** Carte d'une autre nature, glissée en deuxième position. */
   extra?: ReactNode
+  /** Articles déjà affichés un autre jour : leur carte le signale. */
+  seen: ReadonlySet<string>
 }
 
 /** Rangée de sujets : un thème, ou « Mes intérêts ». */
-export function SubjectRow({ id, label, subjects, linkTo, tone, topic = false, extra }: SubjectRowProps) {
+export function SubjectRow({ id, label, subjects, linkTo, tone, topic = false, extra, seen }: SubjectRowProps) {
   return (
     <CardRow id={id} label={label}>
       {subjects.map((s, i) => (
         <Fragment key={s.lead.id}>
           <li className={rowItem}>
-            <SubjectCard subject={s} index={tone + i + (extra && i > 0 ? 1 : 0)} to={linkTo(s)} topic={topic} />
+            <SubjectCard subject={s} index={tone + i + (extra && i > 0 ? 1 : 0)} to={linkTo(s)} topic={topic} seen={isSeen(s, seen)} />
           </li>
           {i === 0 && extra && <li className={rowItem}>{extra}</li>}
         </Fragment>

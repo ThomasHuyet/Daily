@@ -5,6 +5,7 @@ import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { themesOf } from '../news/profiles'
+import { useSeenBefore } from '../news/seen'
 import { isCovered } from '../news/sources'
 import { KEEP_DAYS, markRead, topicsReadOn, WEEK } from '../news/store'
 import { pickCards, type Subject } from '../news/subjects'
@@ -65,6 +66,7 @@ export function NewsPage() {
   const profile = useProfile()
   const favorites = useFavorites()
   const project = useProject(today)
+  const seen = useSeenBefore(today)
   const link = params.get('sujet')
   const position = useRef(0)
   useEffect(() => {
@@ -135,6 +137,7 @@ export function NewsPage() {
           sources &&
           profile &&
           interests &&
+          seen &&
           favorites && (
             <ThemesView
               topics={themesFirst(topics.filter((t) => t.followed && isCovered(t.id, sources)), themesOf(profile))}
@@ -143,6 +146,7 @@ export function NewsPage() {
               subjects={subjects}
               interesting={interesting}
               project={project}
+              seen={seen}
               section={params.get('onglet')}
               linkTo={linkTo}
               onManage={() => setParams({ vue: view, regler: 'themes' })}
@@ -189,7 +193,7 @@ function emptyText(view: 'semaine' | 'mois', loading: boolean): string {
 }
 
 /** Onglet « Thèmes » : une rangée de cartes par thème suivi, puis « Mes intérêts » et « Favoris ». */
-function ThemesView({ topics, interests, favorites, subjects, interesting, project, section, linkTo, onManage }: ThemesViewProps) {
+function ThemesView({ topics, interests, favorites, subjects, interesting, project, seen, section, linkTo, onManage }: ThemesViewProps) {
   // « Voir les favoris » sur la page Moi arrive directement à la bonne rangée.
   useEffect(() => {
     if (section) document.getElementById(`rangee-${section}`)?.scrollIntoView()
@@ -198,12 +202,12 @@ function ThemesView({ topics, interests, favorites, subjects, interesting, proje
   return (
     <div className="space-y-8">
       {topics.map((t, row) => {
-        const cards = pickCards(subjects.filter((s) => s.lead.topic === t.id))
+        const cards = pickCards(subjects.filter((s) => s.lead.topic === t.id), undefined, seen)
         const extra = t.id === 'tech' && project ? <ProjectCard project={project} index={row + Math.min(cards.length, 1)} /> : undefined
         return (
           <Row key={t.id} id={t.id} title={t.name}>
             {cards.length > 0 || extra ? (
-              <SubjectRow id={t.id} label={t.name} subjects={cards} linkTo={linkTo} tone={row} extra={extra} />
+              <SubjectRow id={t.id} label={t.name} subjects={cards} linkTo={linkTo} tone={row} extra={extra} seen={seen} />
             ) : (
               <Card className="p-5 text-muted">Pas de sujet ce mois-ci.</Card>
             )}
@@ -212,7 +216,7 @@ function ThemesView({ topics, interests, favorites, subjects, interesting, proje
       })}
       <Row id={INTERESTS} title="Mes intérêts">
         <InterestsEditor interests={interests} />
-        {interesting.length > 0 && <SubjectRow id={INTERESTS} label="Mes intérêts" subjects={pickCards(interesting)} linkTo={linkTo} tone={topics.length} topic />}
+        {interesting.length > 0 && <SubjectRow id={INTERESTS} label="Mes intérêts" subjects={pickCards(interesting, undefined, seen)} linkTo={linkTo} tone={topics.length} topic seen={seen} />}
         {interests.length > 0 && interesting.length === 0 && <Card className="p-5 text-muted">Aucun titre du mois ne parle de tes intérêts.</Card>}
       </Row>
       <Row id={FAVORITES} title="Favoris">
@@ -236,6 +240,8 @@ interface ThemesViewProps {
   interesting: readonly Subject[]
   /** Projet GitHub de la semaine, montré dans Tech. */
   project: Project | null
+  /** Articles des cartes déjà affichées un autre jour. */
+  seen: ReadonlySet<string>
   /** Rangée à montrer en arrivant. */
   section: string | null
   linkTo: (subject: Subject) => string

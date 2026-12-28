@@ -196,15 +196,21 @@ export const MAX_CARDS = 10
 /** Date du dernier article d'un sujet. */
 const lastOf = (subject: Subject) => subject.articles.reduce((last, a) => (a.publishedAt > last ? a.publishedAt : last), '')
 
-/** Dix cartes au plus : les sujets de la semaine, puis de plus anciens s'il y en a moins de cinq. */
-export function pickCards(subjects: readonly Subject[], now = new Date()): Subject[] {
+/** Vrai si l'article principal de la carte a déjà été affiché. Un sujet qui change d'article principal redevient nouveau. */
+export const isSeen = (subject: Subject, seen: ReadonlySet<string>) => seen.has(articleOf(subject.lead))
+
+/**
+ * Dix cartes au plus : les sujets de la semaine, puis de plus anciens s'il y en a moins de cinq.
+ * Les cartes déjà vues un autre jour passent après les nouvelles.
+ */
+export function pickCards(subjects: readonly Subject[], now = new Date(), seen: ReadonlySet<string> = new Set()): Subject[] {
   const cards: Subject[] = []
   for (const days of WINDOWS) {
     if (cards.length >= ENOUGH_CARDS) break
     const since = new Date(now.getTime() - days * DAY_MS).toISOString()
     cards.push(...subjects.filter((s) => !cards.includes(s) && lastOf(s) >= since))
   }
-  return cards.slice(0, MAX_CARDS)
+  return cards.sort((a, b) => Number(isSeen(a, seen)) - Number(isSeen(b, seen))).slice(0, MAX_CARDS)
 }
 
 /** Sujet politique raconté par un seul média : la fiche le signale (spec V3, « Équilibre »). */

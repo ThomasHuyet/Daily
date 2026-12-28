@@ -251,6 +251,13 @@ describe('cartes par thème', () => {
     expect(cards.map((c) => c.articles[0]?.publishedAt.slice(8, 10))).toEqual(['24', '24', '15', '01', '01', '01'])
     expect(pickCards(on('2026-11-01', 3), now)).toEqual([])
   })
+
+  it('met les cartes déjà vues après les nouvelles, y compris celles qui dépassaient la dixième place', () => {
+    const list = on('2026-12-24', 12)
+    const seen = new Set(list.slice(0, 4).map((s) => s.lead.link))
+    const cards = pickCards(list, now, seen)
+    expect(cards.map((c) => list.indexOf(c))).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 0, 1])
+  })
 })
 
 describe('qui parle', () => {
