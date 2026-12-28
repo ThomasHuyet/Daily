@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { db } from '../games/db'
 import { formatMonthDay, formatWeekday, type Day } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { homeThemes } from '../news/profiles'
+import { markSeen, SEEN_AFTER } from '../news/seen'
 import { WEEK } from '../news/store'
 import { useSubjects } from '../news/useSubjects'
 import { buildCards, summaryOf, type PacketCard } from '../packet/cards'
@@ -72,6 +73,13 @@ function PacketView({ today, cards, packet, status }: { today: Day; cards: reado
   const all = params.get('vue') === 'tout'
   const active = cards[index]
   const rest = cards.filter((c) => c !== active)
+  // La carte ouverte compte aussi comme vue dans l'onglet « Thèmes ».
+  const link = active?.kind === 'news' ? active.headline.link : undefined
+  useEffect(() => {
+    if (!link) return
+    const timer = setTimeout(() => void markSeen(db, link), SEEN_AFTER)
+    return () => clearTimeout(timer)
+  }, [link])
   const open = (i: number) => setParams(i === 0 ? {} : { carte: String(i + 1) }, { replace: true })
   // La dernière carte invite à jouer : elle ne compte pas dans le paquet.
   const count = cards.length - 1

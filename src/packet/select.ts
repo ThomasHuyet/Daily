@@ -23,6 +23,8 @@ interface Options {
   keep?: readonly StoredHeadline[]
   /** Cartes du paquet précédent : ni les mêmes articles, ni le même sujet du jour. */
   previous?: readonly StoredHeadline[]
+  /** Articles déjà servis dans les paquets d'avant : ils ne reviennent pas. */
+  served?: readonly string[]
 }
 
 /**
@@ -31,12 +33,12 @@ interface Options {
  * de ces thèmes, un par carte tant que c'est possible, puis une d'un autre thème suivi. S'il manque des
  * articles, le paquet est plus court.
  */
-export function selectNews(headlines: readonly StoredHeadline[], { now, topics, themes = topics, favored = [], keep = [], previous = [] }: Options): StoredHeadline[] {
+export function selectNews(headlines: readonly StoredHeadline[], { now, topics, themes = topics, favored = [], keep = [], previous = [], served = [] }: Options): StoredHeadline[] {
   const words = new Map<string, Title>()
   for (const h of headlines) if (!words.has(articleOf(h))) words.set(articleOf(h), titleWords(h.title))
   const wordsOf = (h: StoredHeadline) => words.get(articleOf(h)) ?? titleWords(h.title)
 
-  const used = new Set([...keep, ...previous].map(articleOf))
+  const used = new Set([...[...keep, ...previous].map(articleOf), ...served])
   const pool = headlines.filter((h) => topics.includes(h.topic) && isCardWorthy(h) && !used.has(articleOf(h)))
   const coverage = new Map<string, number>()
   for (const h of pool) {

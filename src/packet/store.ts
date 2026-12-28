@@ -5,9 +5,13 @@ import type { Day } from '../lib/days'
 import { headlineSchema } from '../news/headline'
 import { hiddenBy, loadDismissed } from '../news/dismissed'
 import { favoredSources, homeThemes } from '../news/profiles'
-import { headlinesSince, WEEK } from '../news/store'
+import { headlinesSince, KEEP_DAYS, WEEK } from '../news/store'
+import { articleOf } from '../news/subjects'
 import { loadProfile, loadSources, loadTopicSettings, matchesKeywords } from '../settings/settings'
 import { NEWS_CARDS, selectNews } from './select'
+
+/** Un mois de paquets : au-delà, un article est trop ancien pour revenir. */
+const MAX_SERVED = NEWS_CARDS * KEEP_DAYS
 
 const storedNewsSchema = headlineSchema.extend({ id: z.string(), topic: z.string(), day: z.string(), read: z.boolean(), readDay: z.string().optional() })
 const packetSchema = z.object({
@@ -16,6 +20,8 @@ const packetSchema = z.object({
   events: z.array(eventSchema).max(3),
   /** News du paquet d'avant, pour ne pas les resservir le lendemain. */
   previous: z.array(storedNewsSchema).max(NEWS_CARDS),
+  /** Articles de tous les paquets d'avant, du plus ancien au plus récent. Absent des paquets enregistrés avant cette règle. */
+  served: z.array(z.string().max(2000)).max(MAX_SERVED).default([]),
 })
 /** Paquet du jour, gardé tel quel : il ne change pas d'une ouverture à l'autre et se lit hors ligne. */
 export type Packet = z.infer<typeof packetSchema>
@@ -57,9 +63,10 @@ export async function preparePacket(db: DailyDB, today: Day, now = new Date()): 
       return !topic || matchesKeywords(`${h.title} ${h.summary}`, topic.keywords)
     })
     const previous = current ? current.previous : (saved?.news ?? [])
+    const served = current ? current.served : [...new Set([...(saved?.served ?? []), ...[...(saved?.previous ?? []), ...previous].map(articleOf)])].slice(-MAX_SERVED)
     const choice = await loadProfile(db)
     const followed = topics.map((t) => t.id)
-    const options = { now, topics: followed, themes: homeThemes(choice, followed), favored: favoredSources(choice) }
+    const options = { now, topics: followed, themes: homeThemes(choice, followed), favored: favoredSources(choice), served }
     // Le sujet du jour écarté est remplacé par un autre sujet très repris, pas par une carte quelconque.
     const lead = slots[0] === null ? selectNews(headlines, { ...options, previous: [...previous, ...kept] })[0] : undefined
     const start = lead ? [lead, ...kept] : kept
@@ -67,8 +74,9 @@ export async function preparePacket(db: DailyDB, today: Day, now = new Date()): 
     // Chaque remplaçante prend la place de la carte partie : les autres ne bougent pas.
     const news: StoredHeadline[] = [...slots.map((h, i) => h ?? (i === 0 && lead ? lead : added.shift())), ...added].flatMap((h) => h ?? [])
     // Rien à montrer (premier lancement hors ligne, par exemple) : le paquet précédent reste lisible.
-    if (news.length === 0 && !current) return
-    await db.settings.put({ key: KEY, value: packetSchema.parse({ day: today, news, events: current?.events ?? [], previous }) })
+    // Si tout a déjà été servi, le paquet du jour est vide et la page le dit.
+    if (news.length === 0 && !current && !headlines.some((h) => served.includes(articleOf(h)))) return
+    await db.settings.put({ key: KEY, value: packetSchema.parse({ day: today, news, events: current?.events ?? [], previous, served }) })
   })
 }
 

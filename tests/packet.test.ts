@@ -79,6 +79,28 @@ describe('paquet enregistré', () => {
     expect(titles((await loadPacket(db))!.news)).toEqual(['Première', 'Titre monde', 'Titre tech', 'Titre sciences', 'Titre sport'])
   })
 
+  it('ne ressert jamais un article, même deux jours plus tard', async () => {
+    const day = (n: number) => new Date(now.getTime() + n * 86_400_000)
+    await db.headlines.bulkPut(Array.from({ length: 12 }, (_, i) => news('france', `Mot${'abcdefghijkl'[i]}xyz`, i + 1)))
+    const given: string[] = []
+    for (const n of [0, 1, 2]) {
+      await preparePacket(db, `2026-12-${26 + n}`, day(n))
+      given.push(...titles((await loadPacket(db))!.news))
+    }
+    expect([given.length, new Set(given).size]).toEqual([12, 12])
+    // Tout a été servi : le paquet du jour est vide plutôt que répété.
+    await preparePacket(db, '2026-12-29', day(3))
+    expect(await loadPacket(db)).toMatchObject({ day: '2026-12-29', news: [] })
+  })
+
+  it('relit un paquet enregistré avant cette règle, et n’en ressert pas les cartes', async () => {
+    const [before, yesterday, fresh] = [news('france', 'Avant-hier', 50), news('france', 'Hier', 26), news('monde', 'Neuve', 2)]
+    await db.headlines.bulkPut([before, yesterday, fresh])
+    await db.settings.put({ key: 'packet', value: { day: '2026-12-25', news: [yesterday], events: [], previous: [before] } })
+    await preparePacket(db, today, now)
+    expect(titles((await loadPacket(db))!.news)).toEqual(['Neuve'])
+  })
+
   it('garde le paquet précédent tant qu’aucune news n’est disponible', async () => {
     await db.headlines.put(news('france', 'Hier', 3))
     await preparePacket(db, today, now)
