@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { db } from '../games/db'
+import { dayOf } from '../lib/days'
+import { markFlipped } from '../question/store'
 import { TONES } from '../ui/components'
 import { CardFace } from './CardFace'
 import type { PacketCard } from './cards'
@@ -80,6 +83,7 @@ export function Deck({ cards, index, onMove }: DeckProps) {
                 card={card}
                 flipped={isFlipped}
                 onFlip={() => {
+                  if (card.kind === 'question' && !isFlipped) void markFlipped(db, dayOf())
                   setFlipped(isFlipped ? '' : card.id)
                   // Le bouton touché disparaît avec sa face : le clavier et le lecteur d'écran restent sur la carte.
                   active.current?.focus({ preventScroll: true })

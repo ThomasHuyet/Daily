@@ -5,14 +5,16 @@ export interface Shared {
   text: string
   /** Page d'origine : article, événement ou source. Absente pour un score. */
   url?: string
+  /** Mots avant le lien de Daily quand il n'y a pas de page d'origine. */
+  invite?: string
 }
 
 /**
  * Message complet. Tout tient dans le texte, le lien de Daily en dernier : les messageries
  * montrent en général l'aperçu du premier lien, qui doit rester celui de l'article.
  */
-export function messageOf({ text, url }: Shared): string {
-  return url ? `${text}\n${url}\n\nTrouvé sur Daily : ${APP_URL}` : `${text}\n\nPour jouer : ${APP_URL}`
+export function messageOf({ text, url, invite = 'Pour jouer' }: Shared): string {
+  return url ? `${text}\n${url}\n\nTrouvé sur Daily : ${APP_URL}` : `${text}\n\n${invite} : ${APP_URL}`
 }
 
 /** Ouvre le partage du téléphone ; sans lui (la plupart des PC), copie le message. */

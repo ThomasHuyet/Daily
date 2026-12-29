@@ -13,6 +13,8 @@ import { Deck } from '../packet/Deck'
 import { PacketGrid } from '../packet/PacketGrid'
 import type { Packet } from '../packet/store'
 import { usePacket, type PacketStatus } from '../packet/usePacket'
+import { questionOfWeek } from '../question/questions'
+import { useWasFlipped } from '../question/store'
 import { useProfile, useTodayCard, useTopicSettings } from '../settings/settings'
 import { FACTS } from '../today/facts'
 import { pickOfDay } from '../today/pick'
@@ -39,8 +41,9 @@ function TodayPage() {
   const profile = useProfile()
   const topics = useTopicSettings()
   const subjects = useSubjects(WEEK)
+  const questionSeen = useWasFlipped(today)
   const cards = useMemo(() => {
-    if (packet === undefined || !shown || !profile || !topics) return null
+    if (packet === undefined || questionSeen === undefined || !shown || !profile || !topics) return null
     return buildCards({
       day: packet?.day ?? today,
       news: packet?.news ?? [],
@@ -49,15 +52,17 @@ function TodayPage() {
       events: packet?.events ?? [],
       quote: shown.quote ? pickOfDay(QUOTES, today) : undefined,
       fact: shown.fact ? pickOfDay(FACTS, today) : undefined,
+      question: shown.question ? questionOfWeek(today) : undefined,
+      questionSeen,
     })
-  }, [packet, subjects, shown, profile, topics, today])
+  }, [packet, subjects, shown, profile, topics, today, questionSeen])
   if (!cards) return null
 
   // Tant que les news du jour arrivent, on n'ouvre pas un paquet qui changerait sous les yeux.
   if (status === 'loading' && packet?.day !== today) {
     return (
       <>
-        <Header today={today} count={8} position={0} />
+        <Header today={today} count={9} position={0} />
         <p role="status" className="tone-yellow mx-auto flex min-h-[26rem] max-w-[27rem] items-end rounded-[34px] bg-surface p-6 text-5xl leading-[0.95] font-extrabold tracking-tight">
           Ton paquet du jour se prépare…
         </p>

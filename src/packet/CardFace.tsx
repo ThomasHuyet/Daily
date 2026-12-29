@@ -5,6 +5,7 @@ import { dayOf } from '../lib/days'
 import { markRead } from '../news/store'
 import { isOneSided, mediasOf } from '../news/subjects'
 import { useReference } from '../news/useSubjects'
+import { sideTitle } from '../question/questions'
 import { OtherView, SourceNote } from '../subjects/SourceNote'
 import { byline, othersTitle, sourceAndDate } from '../subjects/text'
 import { DismissButton } from '../ui/DismissButton'
@@ -106,6 +107,42 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
           <p className="mt-5 text-xl">{card.fact.source}</p>
         </Face>
       )
+    case 'question':
+      if (flipped) {
+        return (
+          <Face label={card.label} actions={<FlipAndShare card={card} onFlip={onFlip} back />}>
+            <h2 className="mt-3 text-[1.6rem] leading-[1.1] font-extrabold tracking-tight">{unbroken(card.question.text)}</h2>
+            <ul className="mt-4 divide-y divide-line">
+              {card.question.sides.map((side) => (
+                <li key={side.stance} className="py-3 first:pt-0">
+                  <h3 className="text-lg leading-snug font-extrabold">{sideTitle(side)}</h3>
+                  <p className="mt-1 text-lg leading-[1.38]">{unbroken(side.text)}</p>
+                </li>
+              ))}
+            </ul>
+            <section className="mt-1 rounded-2xl bg-surface-2 p-4">
+              <h3 className="text-lg font-extrabold">Et toi ?</h3>
+              <p className="mt-1 text-lg leading-[1.38]">{unbroken(card.question.you)}</p>
+            </section>
+            <h3 className="mt-5 text-sm font-extrabold">Sources</h3>
+            <ul>
+              {card.question.sources.map((source) => (
+                <li key={source.url}>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-medium underline">
+                    {source.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Face>
+        )
+      }
+      return (
+        <Face label={card.label} actions={<FlipAndShare card={card} onFlip={onFlip} />}>
+          <Title text={unbroken(card.question.text)} />
+          <p className="mt-5 text-xl leading-snug">Deux réponses opposées au verso. Laquelle est la tienne ?</p>
+        </Face>
+      )
     case 'end':
       return (
         <Face
@@ -122,6 +159,9 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
       )
   }
 }
+
+/** Espaces insécables : ni guillemet ni point d'interrogation seul en début de ligne. */
+const unbroken = (text: string) => text.replace(/« /g, '«\u00a0').replace(/ ([»?!:;%])/g, '\u00a0$1')
 
 /** Mise en page commune : le texte défile s'il est trop long pour l'écran, les boutons restent en bas. */
 function Face({ label, corner, children, actions }: { label: ReactNode; corner?: ReactNode; children: ReactNode; actions: ReactNode }) {
