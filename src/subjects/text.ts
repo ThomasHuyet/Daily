@@ -26,8 +26,8 @@ export function countAndDates({ articles }: Subject): string {
 export const coverage = (subject: Subject) => (subject.articles.length > 1 ? countAndDates(subject) : sourceAndDate(subject.lead))
 
 /** « Des chercheurs expliquent l’actualité », avec le nom du média devant quand la carte en cite plusieurs. */
-export function presentation(source: string, named: boolean): string | null {
-  const note = mediaOf(source)?.note
+export function presentation(source: string, named: boolean, own = false): string | null {
+  const note = own ? 'Ton flux' : mediaOf(source)?.note
   if (!note || !named) return note ?? null
   return `${source} : ${note.charAt(0).toLowerCase()}${note.slice(1)}`
 }

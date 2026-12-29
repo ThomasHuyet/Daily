@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { db } from '../games/db'
 import { CURIOUS, MAX_THEMES, MIN_THEMES, PROFILES, themesOf, type ProfileChoice } from '../news/profiles'
-import { isCovered, TOPICS } from '../news/sources'
+import { useReading } from '../news/ownFeeds'
+import { TOPICS } from '../news/sources'
 import { chooseProfile } from '../packet/profile'
-import { useProfile, useSources, useTopicSettings } from '../settings/settings'
+import { useProfile, useTopicSettings } from '../settings/settings'
 import { Card, Icon, ui } from './components'
 
 const nameOf = (id: string) => TOPICS.find((t) => t.id === id)?.name
@@ -44,11 +45,11 @@ export function ProfileEditor() {
 
 /** Choix des thèmes un par un. Rien n'est enregistré tant qu'il n'y en a pas assez. */
 function OwnThemes({ choice }: { choice: ProfileChoice }) {
-  const sources = useSources()
+  const reading = useReading()
   const topics = useTopicSettings()
   const [draft, setDraft] = useState<string[]>(choice.topics)
   const [open, setOpen] = useState(choice.topics.length > 0)
-  if (!sources || !topics) return null
+  if (!reading || !topics) return null
 
   if (!open) {
     return (
@@ -68,7 +69,7 @@ function OwnThemes({ choice }: { choice: ProfileChoice }) {
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         {topics
-          .filter((t) => isCovered(t.id, sources) || draft.includes(t.id))
+          .filter((t) => reading.covers(t.id) || draft.includes(t.id))
           .map((t) => {
             const on = draft.includes(t.id)
             return (

@@ -5,8 +5,8 @@ import { db } from '../games/db'
 import { dayOf } from '../lib/days'
 import { useToday } from '../lib/useToday'
 import { themesOf } from '../news/profiles'
+import { useReading } from '../news/ownFeeds'
 import { useSeenBefore } from '../news/seen'
-import { isCovered } from '../news/sources'
 import { KEEP_DAYS, markRead, topicsReadOn, WEEK } from '../news/store'
 import { pickCards, type Subject } from '../news/subjects'
 import { useEdition } from '../news/useEdition'
@@ -19,7 +19,6 @@ import {
   useFavorites,
   useInterests,
   useProfile,
-  useSources,
   useTopicSettings,
   type Favorite,
 } from '../settings/settings'
@@ -30,6 +29,7 @@ import { sourceAndDate } from '../subjects/text'
 import { Card, Icon, PageTitle, ui } from '../ui/components'
 import { FavoriteButton } from '../ui/FavoriteButton'
 import { ProfileEditor } from '../ui/ProfileEditor'
+import { FeedsEditor } from '../ui/FeedsEditor'
 import { SourcesEditor } from '../ui/SourcesEditor'
 import { TabBar } from '../ui/TabBar'
 import { TopicsEditor } from '../ui/TopicsEditor'
@@ -61,7 +61,7 @@ export function NewsPage() {
 
   // Lus ici et non dans l'onglet : en refermant une fiche, la liste est complète aussitôt et retrouve sa position.
   const topics = useTopicSettings()
-  const sources = useSources()
+  const reading = useReading()
   const interests = useInterests()
   const profile = useProfile()
   const favorites = useFavorites()
@@ -100,7 +100,14 @@ export function NewsPage() {
         >
           News
         </PageTitle>
-        {managing === 'sources' ? <SourcesEditor /> : <ProfileAndTopics />}
+        {managing === 'sources' ? (
+          <div className="space-y-3">
+            <SourcesEditor />
+            <FeedsEditor />
+          </div>
+        ) : (
+          <ProfileAndTopics />
+        )}
       </>
     )
   }
@@ -134,13 +141,13 @@ export function NewsPage() {
           subjects &&
           interesting &&
           topics &&
-          sources &&
+          reading &&
           profile &&
           interests &&
           seen &&
           favorites && (
             <ThemesView
-              topics={themesFirst(topics.filter((t) => t.followed && isCovered(t.id, sources)), themesOf(profile))}
+              topics={themesFirst(topics.filter((t) => t.followed && reading.covers(t.id)), themesOf(profile))}
               interests={interests}
               favorites={favorites}
               subjects={subjects}
@@ -315,7 +322,7 @@ function FavoritesRow({ favorites }: { favorites: Favorite[] }) {
             <div className="mt-auto flex items-end justify-between gap-2 pt-1">
               <div>
                 <p className="text-sm font-semibold">{sourceAndDate(f)}</p>
-                <SourceNote source={f.source} />
+                <SourceNote source={f.source} own={f.own} />
               </div>
               <span className="relative z-10 -mr-2 -mb-2">
                 <FavoriteButton headline={{ ...f, summary: '' }} />

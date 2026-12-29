@@ -5,9 +5,9 @@ import { markRead } from '../news/store'
 import { otherView, type Subject } from '../news/subjects'
 import { presentation } from './text'
 
-/** Qui parle : une ligne sur le média, avec un rappel s'il défend un point de vue (`full`, dans les fiches). `named` ajoute son nom. */
-export function SourceNote({ source, named = false, full = false, className = '' }: { source: string; named?: boolean; full?: boolean; className?: string }) {
-  const text = presentation(source, named)
+/** Qui parle : une ligne sur le média, avec un rappel s'il défend un point de vue (`full`, dans les fiches). `named` ajoute son nom, `own` signale un flux ajouté par l'utilisateur. */
+export function SourceNote({ source, own = false, named = false, full = false, className = '' }: { source: string; own?: boolean; named?: boolean; full?: boolean; className?: string }) {
+  const text = presentation(source, named, own)
   if (!text) return null
   return (
     <p className={`text-sm ${className}`}>

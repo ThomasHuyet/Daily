@@ -46,7 +46,7 @@ export function CardFace({ card, flipped, onFlip }: FaceProps) {
             <KeyPoints points={h.points} />
             <div className="mt-auto pt-6">
               <p className="text-xl leading-snug font-semibold">{coverageOf(card.subject) ?? sourceAndDate(h)}</p>
-              <SourceNote source={h.source} named={mediasOf(card.subject.articles).length > 1} className="mt-1" />
+              <SourceNote source={h.source} own={h.own} named={mediasOf(card.subject.articles).length > 1} className="mt-1" />
               <OtherView subject={card.subject} />
             </div>
           </div>
@@ -242,7 +242,7 @@ function NewsBack({ card, onFlip }: { card: PacketCard & { kind: 'news' }; onFli
       <h2 className="mt-3 text-[1.6rem] leading-[1.1] font-extrabold tracking-tight">{headline.title}</h2>
       {headline.summary && <p className="mt-3 text-lg leading-[1.38]">{headline.summary}</p>}
       {byline(headline) && <p className="mt-3 text-sm">{byline(headline)}</p>}
-      <SourceNote source={headline.source} full className="mt-3" />
+      <SourceNote source={headline.source} own={headline.own} full className="mt-3" />
       {isOneSided(subject) && <p className="mt-3 font-semibold">Un seul point de vue disponible</p>}
       {reference && (
         <section className="mt-5">

@@ -14,6 +14,8 @@ export const headlineSchema = z.object({
   author: z.string().max(120).optional(),
   /** Phrases « L'essentiel » du média, mot pour mot, sans celles qui répètent l'introduction. */
   points: z.array(z.string().min(1).max(MAX_POINT_LENGTH)).max(MAX_POINTS).optional(),
+  /** Vrai pour un article d'un flux ajouté par l'utilisateur (« Ton flux »). Posé par l'app, jamais par le serveur. */
+  own: z.boolean().optional(),
 })
 export type Headline = z.infer<typeof headlineSchema>
 

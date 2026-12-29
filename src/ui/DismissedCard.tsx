@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { db } from '../games/db'
 import { isActive, tally, useDismissed, type DismissedItem, type Tally } from '../news/dismissed'
+import { useReading } from '../news/ownFeeds'
 import { TOPICS } from '../news/sources'
 import { restore } from '../packet/dismiss'
-import { useFavorites, useSources } from '../settings/settings'
+import { useFavorites } from '../settings/settings'
 import { Card, ui } from './components'
 
 const SHOWN = 3
@@ -18,12 +19,12 @@ function effectOf(item: DismissedItem): string {
 export function DismissedCard() {
   const items = useDismissed()
   const favorites = useFavorites()
-  const sources = useSources()
+  const reading = useReading()
   const [all, setAll] = useState(false)
-  if (!items || !favorites || !sources) return null
+  if (!items || !favorites || !reading) return null
 
   // Passé 31 jours, une carte n'est plus masquée ; un média, lui, reste retiré.
-  const current = items.filter((d) => isActive(d) || (d.reason === 'media' && !sources.includes(d.source)))
+  const current = items.filter((d) => isActive(d) || (d.reason === 'media' && !reading.sources.includes(d.source)))
 
   return (
     <>

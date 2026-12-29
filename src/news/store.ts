@@ -2,9 +2,10 @@ import { addDays, dayOf, type Day } from '../lib/days'
 import type { DailyDB, StoredHeadline } from '../games/db'
 import { hiddenBy, loadDismissed } from './dismissed'
 import { recentHeadlines } from './edition'
-import { newsResponseSchema, type NewsResponse } from './headline'
+import { newsResponseSchema, type Headline, type NewsResponse } from './headline'
+import { FeedReadError, fetchFeed, forgetCode, loadCode, loadFeeds, loadReading, type FeedFetcher } from './ownFeeds'
 import { loadSources, loadTopicSettings } from '../settings/settings'
-import { AI_TOPIC, isAboutAi } from './sources'
+import { AI_TOPIC, isAboutAi, isCovered } from './sources'
 
 /** Un mois d'articles, pour l'onglet « Mois ». */
 export const KEEP_DAYS = 31
@@ -25,15 +26,26 @@ export async function needsRefresh(db: DailyDB, topic: string, today: Day): Prom
 }
 
 /**
- * Lit les flux du sujet et enregistre les titres du dernier mois publiés par les médias choisis.
+ * Lit les flux du sujet et enregistre les titres du dernier mois publiés par les médias choisis et les flux ajoutés.
+ * Un flux ajouté qui ne répond pas est signalé, sans bloquer les autres.
  * Un titre déjà connu garde son état « lu » et le jour de sa lecture.
  */
-export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date()): Promise<void> {
-  const response = await fetcher(topic)
-  const today = dayOf(now)
+export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher = fetchTopic, now = new Date(), feedFetcher: FeedFetcher = fetchFeed): Promise<void> {
   const sources = await loadSources(db)
+  const own = (await loadFeeds(db)).filter((f) => f.topic === topic && !f.paused)
+  const code = own.length > 0 ? await loadCode(db) : ''
+  const [response, ownResults] = await Promise.all([
+    // Un thème peut n'être alimenté que par des flux ajoutés.
+    own.length > 0 && !isCovered(topic, sources) ? { headlines: [], failed: [] } : fetcher(topic),
+    Promise.allSettled(own.map((f) => feedFetcher(f.url, code))),
+  ])
+  const ownHeadlines = ownResults.flatMap((r, i): Headline[] => (r.status === 'fulfilled' ? r.value.headlines.map((h) => ({ ...h, source: own[i]?.name ?? h.source, own: true })) : []))
+  const failed = [...response.failed.filter((name) => sources.includes(name)), ...own.filter((_, i) => ownResults[i]?.status === 'rejected').map((f) => f.name)]
+  // Code changé depuis : on l'oublie, et « Mes flux » le redemande.
+  if (ownResults.some((r) => r.status === 'rejected' && r.reason instanceof FeedReadError && r.reason.badCode)) await forgetCode(db)
+  const today = dayOf(now)
   const headlines = recentHeadlines(
-    response.headlines.filter((h) => sources.includes(h.source)),
+    [...response.headlines.filter((h) => sources.includes(h.source)), ...ownHeadlines],
     now,
     KEEP_DAYS,
   )
@@ -43,7 +55,7 @@ export async function refreshTopic(db: DailyDB, topic: string, fetcher: Fetcher 
       const existing = await db.headlines.get(id)
       await db.headlines.put({ ...h, id, topic, day: existing?.day ?? today, read: existing?.read ?? false, readDay: existing?.readDay })
     }
-    await db.editions.put({ topic, day: today, fetchedAt: now.toISOString(), failed: response.failed.filter((name) => sources.includes(name)) })
+    await db.editions.put({ topic, day: today, fetchedAt: now.toISOString(), failed })
   })
 }
 
@@ -74,11 +86,11 @@ export async function topicsReadOn(db: DailyDB, day: Day): Promise<number> {
 }
 
 /**
- * Titres des `days` derniers jours, des médias choisis et sans les cartes écartées, du plus récent au plus ancien (à appeler dans useLiveQuery).
+ * Titres des `days` derniers jours, des sources choisies et sans les cartes écartées, du plus récent au plus ancien (à appeler dans useLiveQuery).
  * Ceux qui parlent d'IA passent dans le thème IA s'il est suivi ; sinon ils restent dans leur thème d'origine.
  */
 export async function headlinesSince(db: DailyDB, days: number, now = new Date()): Promise<StoredHeadline[]> {
-  const sources = await loadSources(db)
+  const { sources } = await loadReading(db)
   const since = new Date(now.getTime() - days * 86_400_000).toISOString()
   const headlines = await db.headlines.where('publishedAt').aboveOrEqual(since).reverse().sortBy('publishedAt')
   const aiFollowed = (await loadTopicSettings(db)).some((t) => t.id === AI_TOPIC && t.followed)

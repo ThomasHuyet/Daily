@@ -37,7 +37,7 @@ function SubjectCard({ subject, index, to, topic = true, seen = false }: { subje
             {coverage(subject)}
             {lead.read && ', lu'}
           </p>
-          <SourceNote source={lead.source} named={mediasOf(subject.articles).length > 1} />
+          <SourceNote source={lead.source} own={lead.own} named={mediasOf(subject.articles).length > 1} />
           {isOneSided(subject) && <p className="mt-1 text-sm font-semibold">Un seul point de vue disponible</p>}
           <OtherView subject={subject} className="relative z-10" />
         </div>
