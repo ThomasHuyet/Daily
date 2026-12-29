@@ -143,13 +143,13 @@ export async function toggleFavorite(db: DailyDB, headline: Omit<Headline, 'summ
   await db.settings.put({ key: 'favorites', value: favoritesSchema.parse(next) })
 }
 
-/** Cartes « citation » et « geste utile » de la page Aujourd'hui : lesquelles afficher. */
-export const todayCardSchema = z.object({ quote: z.boolean(), fact: z.boolean() })
+/** Cartes « citation », « geste utile » et « question de la semaine » de la page Aujourd'hui : lesquelles afficher. */
+export const todayCardSchema = z.object({ quote: z.boolean(), fact: z.boolean(), /** Absent des réglages et sauvegardes d'avant la question : affichée. */ question: z.boolean().default(true) })
 export type TodayCardSetting = z.infer<typeof todayCardSchema>
 
 export async function loadTodayCard(db: DailyDB): Promise<TodayCardSetting> {
   const parsed = todayCardSchema.safeParse((await db.settings.get('today'))?.value)
-  return parsed.success ? parsed.data : { quote: true, fact: true }
+  return parsed.success ? parsed.data : { quote: true, fact: true, question: true }
 }
 
 export async function saveTodayCard(db: DailyDB, setting: TodayCardSetting): Promise<void> {

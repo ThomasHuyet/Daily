@@ -4,9 +4,11 @@ import { formatMonthDay, type Day } from '../lib/days'
 import { TOPICS } from '../news/sources'
 import { subjectOf, type Subject } from '../news/subjects'
 import { countAndMedias } from '../subjects/text'
+import { sideTitle, type Question } from '../question/questions'
 import type { Fact } from '../today/facts'
 import type { Quote } from '../today/quotes'
 import type { Tone } from '../ui/components'
+import type { Shared } from './share'
 
 const topicName = (id: string) => TOPICS.find((t) => t.id === id)?.name
 
@@ -17,7 +19,7 @@ interface Base {
   label: string
 }
 export type PacketCard = Base &
-  ({ kind: 'news'; /** Nom du thème, toujours affiché au recto. */ topic?: string; headline: StoredHeadline; subject: Subject } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'end' })
+  ({ kind: 'news'; /** Nom du thème, toujours affiché au recto. */ topic?: string; headline: StoredHeadline; subject: Subject } | { kind: 'events'; events: HistoricEvent[]; lead: HistoricEvent } | { kind: 'quote'; quote: Quote } | { kind: 'fact'; fact: Fact } | { kind: 'question'; question: Question } | { kind: 'end' })
 
 /** Couleurs de la maquette : jaune pour le sujet du jour, puis une par carte de la semaine. */
 export const NEWS_TONES: readonly Tone[] = ['yellow', 'sky', 'pink', 'forest', 'lilac']
@@ -33,10 +35,13 @@ interface Content {
   events: readonly HistoricEvent[]
   quote?: Quote
   fact?: Fact
+  question?: Question
+  /** Question déjà retournée un autre jour de la semaine : elle passe en dernier. */
+  questionSeen?: boolean
 }
 
 /** Cartes du paquet, dans l'ordre de la spec. Ce qui manque est sauté : le paquet est plus court. */
-export function buildCards({ day, news, themes, subjects = [], events, quote, fact }: Content): PacketCard[] {
+export function buildCards({ day, news, themes, subjects = [], events, quote, fact, question, questionSeen = false }: Content): PacketCard[] {
   const cards: PacketCard[] = news.map((headline, i) => ({
     kind: 'news',
     id: headline.link,
@@ -53,6 +58,7 @@ export function buildCards({ day, news, themes, subjects = [], events, quote, fa
   }
   if (quote) cards.push({ kind: 'quote', id: 'citation', tone: 'orange', label: 'Pour passer la journée', quote })
   if (fact) cards.push({ kind: 'fact', id: 'geste', tone: 'lime', label: 'Le geste utile', fact })
+  if (question) cards.splice(questionSeen ? cards.length : 1, 0, { kind: 'question', id: 'question', tone: 'lilac', label: 'La question de la semaine', question })
   cards.push({ kind: 'end', id: 'fin', tone: 'ink', label: 'Le paquet du jour est fini' })
   return cards
 }
@@ -68,6 +74,8 @@ export function summaryOf(card: PacketCard): { title: string; source?: string } 
       return { title: `« ${card.quote.text} »`, source: card.quote.author }
     case 'fact':
       return { title: card.fact.text, source: card.fact.source }
+    case 'question':
+      return { title: card.question.text, source: card.question.sides.map((s) => s.who ?? sideTitle(s)).join(' ou ') }
     case 'end':
       return { title: 'C’est tout. On joue ?' }
   }
@@ -77,8 +85,12 @@ export function summaryOf(card: PacketCard): { title: string; source?: string } 
 export const coverageOf = (subject: Subject) => (subject.articles.length > 1 ? countAndMedias(subject) : null)
 
 /** Ce que reçoit l'ami : le titre, la source et le lien vers la page d'origine. */
-export function shareOf(card: PacketCard): { text: string; url: string } | null {
+export function shareOf(card: PacketCard): Shared | null {
   if (card.kind === 'end') return null
+  if (card.kind === 'question') {
+    const { text, sides } = card.question
+    return { text: [text, ...sides.map((s) => `${sideTitle(s)} : ${s.short}`), 'Et toi ?'].join('\n'), invite: 'La question de la semaine est sur Daily' }
+  }
   const { title, source } = summaryOf(card)
   const url = card.kind === 'news' ? card.headline.link : card.kind === 'events' ? card.lead.url : card.kind === 'quote' ? card.quote.url : card.fact.url
   return { text: `${title} (${source})`, url }

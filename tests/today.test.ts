@@ -74,17 +74,17 @@ describe('réglage de la carte', () => {
     await db.delete()
   })
 
-  it('affiche la citation et le fait par défaut', async () => {
-    expect(await loadTodayCard(db)).toEqual({ quote: true, fact: true })
+  it('affiche la citation, le fait et la question par défaut', async () => {
+    expect(await loadTodayCard(db)).toEqual({ quote: true, fact: true, question: true })
   })
 
   it('est conservé après export et import', async () => {
-    await saveTodayCard(db, { quote: false, fact: true })
+    await saveTodayCard(db, { quote: false, fact: true, question: false })
     const read = readBackup(JSON.stringify(await exportBackup(db)))
-    await saveTodayCard(db, { quote: true, fact: false })
+    await saveTodayCard(db, { quote: true, fact: false, question: true })
     if (!read.ok) throw new Error(read.error)
     await importBackup(db, read.backup)
-    expect(await loadTodayCard(db)).toEqual({ quote: false, fact: true })
+    expect(await loadTodayCard(db)).toEqual({ quote: false, fact: true, question: false })
   })
 
   it('laisse lisible une sauvegarde d’avant la carte', () => {
